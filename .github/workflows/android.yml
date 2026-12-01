@@ -34,6 +34,13 @@ jobs:
           test $(stat -c %s /tmp/v11.html) -gt 2400000
           cp /tmp/v11.html app/src/main/assets/index.html
 
+      - name: Make v12 page (cross-device app lock)
+        run: |
+          node tools/patch-v12.js /tmp/v11.html /tmp/v12.html
+          ls -l /tmp/v12.html
+          test $(stat -c %s /tmp/v12.html) -gt 2480000
+          cp /tmp/v12.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
