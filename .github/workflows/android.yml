@@ -19,6 +19,23 @@ jobs:
           mkdir -p app/src/main/assets
           git show 8f673aa:app/src/main/assets/index.html > app/src/main/assets/index.html
           ls -l app/src/main/assets/index.html
+          test $(stat -c %s app/src/main/assets/index.html) -eq 2466107
+
+      - name: Make v10 page
+        run: |
+          node tools/patch-v10.js app/src/main/assets/index.html /tmp/v10.html
+          ls -l /tmp/v10.html
+          test $(stat -c %s /tmp/v10.html) -gt 2400000
+
+      - name: Make v11 page
+        run: |
+          node tools/patch-v11.js /tmp/v10.html /tmp/v11.html
+          ls -l /tmp/v11.html
+          test $(stat -c %s /tmp/v11.html) -gt 2400000
+          cp /tmp/v11.html app/src/main/assets/index.html
+
+      - name: Add WhatsApp PDF share to the app
+        run: node tools/patch-java.js
 
       - name: Install Java 17
         uses: actions/setup-java@v4
@@ -34,37 +51,14 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - name: Create debug keystore
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+      - name: Build v11 APK
+        run: gradle assembleDebug -PappVersionCode=${{ github.run_number }} --no-daemon --stacktrace
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Verify APK contains real page
+      - name: Verify APK contains v11 page
         run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep index.html
 
-      - name: Upload APK
+      - name: Upload v11 APK
         uses: actions/upload-artifact@v4
         with:
-          name: NoorSoftware-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Make v10 page from the verified original
-        run: |
-          node tools/patch-v10.js app/src/main/assets/index.html /tmp/v10.html
-          ls -l /tmp/v10.html
-          test $(stat -c %s /tmp/v10.html) -gt 2400000
-          cp /tmp/v10.html app/src/main/assets/index.html
-          cp app/build/outputs/apk/debug/app-debug.apk /tmp/safe.apk
-
-      - name: Build v10 APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Verify v10 APK contains v10 page
-        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep index.html
-
-      - name: Upload v10 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NoorSoftware-v10-APK-test
+          name: NoorSoftware-v11-APK
           path: app/build/outputs/apk/debug/app-debug.apk
