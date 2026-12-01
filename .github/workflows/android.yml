@@ -55,6 +55,13 @@ jobs:
           test $(stat -c %s /tmp/v14.html) -gt 2488000
           cp /tmp/v14.html app/src/main/assets/index.html
 
+      - name: Make v15 page (addresses, import columns, blank-sell warning)
+        run: |
+          node tools/patch-v15.js /tmp/v14.html /tmp/v15.html
+          ls -l /tmp/v15.html
+          test $(stat -c %s /tmp/v15.html) -gt 2490000
+          cp /tmp/v15.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
