@@ -41,6 +41,13 @@ jobs:
           test $(stat -c %s /tmp/v12.html) -gt 2480000
           cp /tmp/v12.html app/src/main/assets/index.html
 
+      - name: Make v13 page (fix blank-field sync error)
+        run: |
+          node tools/patch-v13.js /tmp/v12.html /tmp/v13.html
+          ls -l /tmp/v13.html
+          test $(stat -c %s /tmp/v13.html) -gt 2486000
+          cp /tmp/v13.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
