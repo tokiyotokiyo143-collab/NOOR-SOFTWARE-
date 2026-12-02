@@ -1,0 +1,32 @@
+name: Release v16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download v16 APK artifact from run 46948793348
+        uses: actions/download-artifact@v4
+        with:
+          name: NoorSoftware-v11-APK
+          repository: tokiyotokiyo143-collab/NOOR-SOFTWARE-
+          run-id: 46948793348
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Prepare APK
+        run: |
+          ls -la apk
+          mv apk/app-debug.apk apk/NoorSoftware-v16.apk
+      - name: Create GitHub release v16
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create v16 apk/NoorSoftware-v16.apk
+          --title "Noor Software v16"
+          --notes "Direct download of the Noor Software v16 APK. Includes: multi-item bills on service and sales bills (stock, outside items, multiple labour lines), WhatsApp share of the bill straight to the customer's number, and shop open/close day synced to the cloud."
