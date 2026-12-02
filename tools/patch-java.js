@@ -23,6 +23,17 @@ const helpers=`
     }
 
     private void launchShare(Uri uri, String mime, String text, String phone) {
+        if (phone != null && phone.length() >= 10) {
+            try {
+                String url = "https://wa.me/" + phone + (text != null && text.length() > 0 ? "?text=" + android.net.Uri.encode(text) : "");
+                Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(w);
+                Toast.makeText(this, "PDF saved in Downloads - attach it in this chat", Toast.LENGTH_LONG).show();
+                return;
+            } catch (Exception ignored) {
+            }
+        }
         String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
         for (String pkg : pkgs) {
             try {
