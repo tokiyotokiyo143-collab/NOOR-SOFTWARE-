@@ -52,13 +52,26 @@ rep('advancePaid:o,generateBillNow:!0,',
 rep('ve=Z<=0?"Credit":window.__noorMode(G)',
     've=Z<=0?"Credit":window.__anAdvMix(G,Z,e.advPart!=null?J(e.advPart):b)');
 
-/* ---- Cash & Bank ledger: bucket the advance by its mode ---- */
+/* ---- Cash & Bank: advances are a SEPARATE bucket, not Cash in Hand, not Bank/UPI ---- */
+rep('let a=t.bankAccounts[0]?.id,n=0,i=(d,f)=>{',
+    'let a=t.bankAccounts[0]?.id,n=0,avC=0,avU=0,i=(d,f)=>{');
 rep('let f=J(d.advancePaid||0);f<=0||(e=J(e+f),o.push({id:`rep_${d.id}`,date:d.date,source:`Repair Advance \\xB7 ${d.jobNumber}`,channel:"Cash",direction:"in",amount:f,notes:`${d.customerName} (${d.phoneModel})`}))}',
-    'let f=J(d.advancePaid||0);if(f>0){let am=d.advanceMode||"Cash";am==="UPI"||am==="Bank"||am==="Card"?(i(void 0,f),o.push({id:`rep_${d.id}`,date:d.date,source:`Repair Advance \\xB7 ${d.jobNumber} (${am})`,channel:"Bank",direction:"in",amount:f,notes:`${d.customerName} (${d.phoneModel})`})):(e=J(e+f),o.push({id:`rep_${d.id}`,date:d.date,source:`Repair Advance \\xB7 ${d.jobNumber}`,channel:"Cash",direction:"in",amount:f,notes:`${d.customerName} (${d.phoneModel})`}))}}');
+    'let f=J(d.advancePaid||0);if(f>0){let am=d.advanceMode||"Cash";am==="UPI"||am==="Bank"||am==="Card"?(avU=J(avU+f),o.push({id:`rep_${d.id}`,date:d.date,source:`Repair Advance \\xB7 ${d.jobNumber} (${am})`,channel:"Advance",direction:"in",amount:f,notes:`${d.customerName} (${d.phoneModel})`})):(avC=J(avC+f),o.push({id:`rep_${d.id}`,date:d.date,source:`Repair Advance \\xB7 ${d.jobNumber}`,channel:"Advance",direction:"in",amount:f,notes:`${d.customerName} (${d.phoneModel})`}))}}');
+rep('return o.sort((d,f)=>f.date>d.date?1:f.date<d.date?-1:0),{cashInHand:e,totalBankBalance:c,bankBalancesById:r,',
+    'return o.sort((d,f)=>f.date>d.date?1:f.date<d.date?-1:0),{cashInHand:e,totalBankBalance:c,advanceTotal:J(avC+avU),advanceCash:avC,advanceUpi:avU,bankBalancesById:r,');
+/* net worth / total assets also counts the advance bucket */
+rep('n=J(e.cashInHand+e.totalBankBalance+a+r.totalReceivable)',
+    'n=J(e.cashInHand+(e.advanceTotal||0)+e.totalBankBalance+a+r.totalReceivable)');
+/* Cash & Bank screen: Service Advance card between Cash and Bank cards */
+rep(',(0,Se.jsxs)("div",{className:"glass-card rounded-[20px] p-5 space-y-2.5",children:[(0,Se.jsxs)("div",{className:"flex items-center justify-between text-xs text-[var(--text-secondary)]",children:[(0,Se.jsxs)("span",{className:"flex items-center gap-2 font-bold",children:[(0,Se.jsx)(ff,{className:"w-4 h-4 text-sky-400"}),"Total Bank / UPI Balance"]})',
+    ',(0,Se.jsxs)("div",{className:"glass-card rounded-[20px] p-5 space-y-2.5",children:[(0,Se.jsxs)("div",{className:"flex items-center justify-between text-xs text-[var(--text-secondary)]",children:[(0,Se.jsxs)("span",{className:"flex items-center gap-2 font-bold",children:[(0,Se.jsx)(Is,{className:"w-4 h-4 text-amber-400"}),"Service Advance"]}),(0,Se.jsxs)("span",{className:"text-[11px] font-mono text-[var(--text-muted)]",children:["Cash ",z(a.advanceCash||0)," \\xB7 UPI ",z(a.advanceUpi||0)]})]}),(0,Se.jsx)("div",{className:`text-2xl sm:text-3xl font-extrabold font-mono tabular-nums ${(a.advanceTotal||0)>=0?"text-amber-400":"text-red-500"}`,children:(0,Se.jsx)(rr,{value:a.advanceTotal||0,mode:"currency"})}),(0,Se.jsx)("p",{className:"text-xs text-[var(--text-muted)]",children:"Repair advances not yet billed. Moves to Cash or UPI when the job is billed."})]}),(0,Se.jsxs)("div",{className:"glass-card rounded-[20px] p-5 space-y-2.5",children:[(0,Se.jsxs)("div",{className:"flex items-center justify-between text-xs text-[var(--text-secondary)]",children:[(0,Se.jsxs)("span",{className:"flex items-center gap-2 font-bold",children:[(0,Se.jsx)(ff,{className:"w-4 h-4 text-sky-400"}),"Total Bank / UPI Balance"]})');
+/* Cash & Bank screen: grand Total card right after the Bank card */
+rep('children:"Includes UPI, Card & Bank transfers plus cleared cheques."})]}),',
+    'children:"Includes UPI, Card & Bank transfers plus cleared cheques."})]}),(0,Se.jsxs)("div",{className:"glass-card rounded-[20px] p-5 space-y-2.5",children:[(0,Se.jsxs)("div",{className:"flex items-center justify-between text-xs text-[var(--text-secondary)]",children:[(0,Se.jsxs)("span",{className:"flex items-center gap-2 font-bold",children:[(0,Se.jsx)(ff,{className:"w-4 h-4 text-[#FF1F8E]"}),"Total (Cash + Advance + Bank/UPI)"]})]}),(0,Se.jsx)("div",{className:"text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#FF1F8E]",children:(0,Se.jsx)(rr,{value:a.cashInHand+(a.advanceTotal||0)+a.totalBankBalance,mode:"currency"})}),(0,Se.jsx)("p",{className:"text-xs text-[var(--text-muted)]",children:"Everything received: cash in hand plus service advances plus bank and UPI."})]}),');
 
 /* ---- wrapper day cash summary: only cash advances count as cash ---- */
 rep("(st.repairs||[]).forEach(function(r){if(r.billedInvoiceId&&billed[r.billedInvoiceId])return;var f=+r.advancePaid||0;if(f>0&&b(r.date))e+=f});",
-    "(st.repairs||[]).forEach(function(r){if(r.billedInvoiceId&&billed[r.billedInvoiceId])return;var f=+r.advancePaid||0;var am=r.advanceMode||'Cash';if(f>0&&b(r.date)&&am==='Cash')e+=f});");
+    "(st.repairs||[]).forEach(function(r){if(r.billedInvoiceId&&billed[r.billedInvoiceId])return;var f=+r.advancePaid||0;void f});");
 
 /* ---- wrapper helper: compose the bill's payment mode from advance mode + bill mode ---- */
 rep("window.__noorModeKey=function(j){return (j&&j.billingPaymentMode)||'Cash'};",
