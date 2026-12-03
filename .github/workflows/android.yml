@@ -90,6 +90,13 @@ jobs:
           test $(stat -c %s /tmp/v19.html) -gt 2508000
           cp /tmp/v19.html app/src/main/assets/index.html
 
+      - name: Make v20 page (restore cancelled bill)
+        run: |
+          node tools/patch-v20.js /tmp/v19.html /tmp/v20.html
+          ls -l /tmp/v20.html
+          test $(stat -c %s /tmp/v20.html) -gt 2515000
+          cp /tmp/v20.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
