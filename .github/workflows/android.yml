@@ -97,6 +97,13 @@ jobs:
           test $(stat -c %s /tmp/v20.html) -gt 2515000
           cp /tmp/v20.html app/src/main/assets/index.html
 
+      - name: Make v21 page (drop fix card and Restore button, faster saves)
+        run: |
+          node tools/patch-v21.js /tmp/v20.html /tmp/v21.html
+          ls -l /tmp/v21.html
+          test $(stat -c %s /tmp/v21.html) -gt 2510000
+          cp /tmp/v21.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
