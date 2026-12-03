@@ -23,7 +23,23 @@ const helpers=`
     }
 
     private void launchShare(Uri uri, String mime, String text, String phone) {
+        String[] wapps = {"com.whatsapp", "com.whatsapp.w4b"};
         if (phone != null && phone.length() >= 10) {
+            for (String pkg : wapps) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.setClipData(android.content.ClipData.newRawUri("bill", uri));
+                    if (text != null && text.length() > 0) i.putExtra(Intent.EXTRA_TEXT, text);
+                    i.putExtra("jid", phone + "@s.whatsapp.net");
+                    i.setPackage(pkg);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
             try {
                 String url = "https://wa.me/" + phone + (text != null && text.length() > 0 ? "?text=" + android.net.Uri.encode(text) : "");
                 Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
