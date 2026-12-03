@@ -83,6 +83,13 @@ jobs:
           test $(stat -c %s /tmp/v18.html) -gt 2500000
           cp /tmp/v18.html app/src/main/assets/index.html
 
+      - name: Make v19 page (outside-part purchase on sales bill, old-bill fix)
+        run: |
+          node tools/patch-v19.js /tmp/v18.html /tmp/v19.html
+          ls -l /tmp/v19.html
+          test $(stat -c %s /tmp/v19.html) -gt 2508000
+          cp /tmp/v19.html app/src/main/assets/index.html
+
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
 
