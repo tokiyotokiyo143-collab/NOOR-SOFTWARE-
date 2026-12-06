@@ -115,7 +115,10 @@ jobs:
           node tools/patch-v26.js /tmp/v25.html /tmp/v26.html
           ls -l /tmp/v26.html
           test $(stat -c %s /tmp/v26.html) -gt 2510000
-          cp /tmp/v26.html app/src/main/assets/index.html
+          node tools/patch-v27.js /tmp/v26.html /tmp/v27.html
+          ls -l /tmp/v27.html
+          test $(stat -c %s /tmp/v27.html) -gt 2510000
+          cp /tmp/v27.html app/src/main/assets/index.html
 
       - name: Add WhatsApp PDF share to the app
         run: node tools/patch-java.js
