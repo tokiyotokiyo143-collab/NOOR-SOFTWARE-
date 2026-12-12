@@ -855,5 +855,21 @@ rep("  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHom
     "  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHome,250); setTimeout(goHome,900) });\n  var touched=false;\n  ['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){ window.addEventListener(ev,function(){touched=true},{passive:true,capture:true}) });\n  var watchUntil=Date.now()+4000;\n  var iv=setInterval(function(){\n    if(Date.now()>watchUntil||touched){ clearInterval(iv); return }\n    var drawer=document.querySelector('.fixed.inset-0.z-50');\n    if(drawer){ goHome() }\n  },300);",
     'watchdog');
 return h})(h);
+
+// ---- patch97
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. boot guard in the head: hide any full-screen drawer while the app mounts
+const HEAD='<head>';
+rep(HEAD, HEAD+'<script>try{document.documentElement.setAttribute("data-anboot","1");setTimeout(function(){try{document.documentElement.removeAttribute("data-anboot")}catch(e){}},3000)}catch(e){}</script><style>html[data-anboot] .fixed.inset-0.z-50{display:none!important}</style>','boot guard');
+// 2. re-assert Home while the app mounts
+rep("  var watchUntil=Date.now()+4000;",
+    "  [0,300,1000,2000,3000].forEach(function(ms){ setTimeout(function(){ if(!touched){ try{goHome()}catch(e){} } }, ms) });\n  var watchUntil=Date.now()+4000;",
+    'boot resets');
+return h})(h);
 fs.writeFileSync(out,h);
 console.log('page built.');
