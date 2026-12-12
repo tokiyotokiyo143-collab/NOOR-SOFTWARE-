@@ -688,5 +688,172 @@ if(c!==1) throw new Error('status anchor count '+c);
 h=h.split(A).join(ADD+A);
 if(h.indexOf('/orderLookup/')<0) throw new Error('lookup write missing');
 return h})(h);
+
+// ---- patch91
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. bill() takes an optional delivery charge
+rep('function bill(o,sheet){','function bill(o,sheet,charge){','bill signature');
+// 2. put the charge into the existing extraCharges field
+rep('  inv.subtotal=sub; inv.grandTotal=sub; inv.amountPaid=sub; inv.balanceDue=0;',
+    '  var chg=Math.max(0,Number(charge)||0);\n  inv.subtotal=sub; inv.extraCharges=chg; inv.grandTotal=sub+chg; inv.amountPaid=sub+chg; inv.balanceDue=0;',
+    'bill totals');
+// 3. bill() hands the new total back
+rep("  if(sheet)sheet.remove();\n  if(window.__noorToast) window.__noorToast('Bill '+inv.invoiceNumber+' saved');\n}",
+    "  if(sheet)sheet.remove();\n  if(window.__noorToast) window.__noorToast('Bill '+inv.invoiceNumber+' saved');\n  return inv.grandTotal;\n}",
+    'bill return');
+// 4. setOrderStatus can carry the new total
+rep('function setOrderStatus(o,status,days,sheet){','function setOrderStatus(o,status,days,sheet,total){','setOrderStatus signature');
+rep('  var fields={status:{stringValue:status},statusUpdatedAt:{timestampValue:now.toISOString()}};',
+    '  var fields={status:{stringValue:status},statusUpdatedAt:{timestampValue:now.toISOString()}};\n  if(total!=null){ fields.total={doubleValue:String(total)} }',
+    'status fields');
+// 5. the lookup doc carries the total too
+rep("    var lm='updateMask.fieldPaths=status';\n    if(days){ lf.deliveryDate={stringValue:fields.deliveryDate.stringValue}; lm+='&updateMask.fieldPaths=deliveryDate' }",
+    "    var lm='updateMask.fieldPaths=status';\n    if(days){ lf.deliveryDate={stringValue:fields.deliveryDate.stringValue}; lm+='&updateMask.fieldPaths=deliveryDate' }\n    if(total!=null){ lf.total={doubleValue:String(total)}; lm+='&updateMask.fieldPaths=total' }",
+    'lookup mask');
+// 6. keep the local order in step
+rep('  o.status=status;\n  if(days){ o.deliveryDays=days; o.deliveryDate=fields.deliveryDate.stringValue }',
+    '  o.status=status;\n  if(total!=null){ o.total=total }\n  if(days){ o.deliveryDays=days; o.deliveryDate=fields.deliveryDate.stringValue }',
+    'local order');
+rep('Object.assign({},x,{status:o.status,deliveryDays:o.deliveryDays,deliveryDate:o.deliveryDate,billed:x.billed,inv:o.inv})',
+    'Object.assign({},x,{status:o.status,total:o.total,deliveryDays:o.deliveryDays,deliveryDate:o.deliveryDate,billed:x.billed,inv:o.inv})',
+    'orders map');
+// 7. the box in the order sheet, above Confirm
+rep("      '<div class=\"flex gap-2 mt-2.5\">'+",
+    "      '<div class=\"flex items-center gap-2 mt-2.5\">'+\n        '<label for=\"anOrderDel\" class=\"text-xs font-bold text-[var(--text-muted)]\">Delivery charge</label>'+\n        '<input id=\"anOrderDel\" type=\"number\" inputmode=\"decimal\" min=\"0\" step=\"1\" value=\"'+esc(o.deliveryCharge!=null?String(o.deliveryCharge):'')+'\" placeholder=\"0\" class=\"flex-1 min-h-[42px] rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] px-3 text-xs font-bold text-[var(--text-primary)] text-right\">'+\n      '</div>'+\n      '<div class=\"flex gap-2 mt-2.5\">'+",
+    'sheet delivery box');
+// 8. Confirm reads the box
+rep("        bill(o,null);\n        setOrderStatus(o,'confirmed',0,host2);",
+    "        var __chg=Number((document.getElementById('anOrderDel')||{}).value)||0;\n        var __nt=bill(o,null,__chg);\n        setOrderStatus(o,'confirmed',0,host2,__nt);",
+    'confirm handler');
+// 9. the PDF bill prints the charge as its own line
+rep('t.gstAmount&&t.gstAmount>0&&$(`GST (${t.gstRatePercent||0}%)`,`+ ${z(t.gstAmount,!0)}`),',
+    't.gstAmount&&t.gstAmount>0&&$(`GST (${t.gstRatePercent||0}%)`,`+ ${z(t.gstAmount,!0)}`),t.extraCharges>0&&$((t.source==="website"?"Delivery charge":"Extra charges"),`+ ${z(t.extraCharges,!0)}`,{color:"#0F172A"}),',
+    'pdf totals');
+// 10. the invoice validator must keep the field, or the bill loses it on save
+rep('discountAmount:Pa(t.discountAmount),gstRatePercent:Pa(t.gstRatePercent),',
+    'discountAmount:Pa(t.discountAmount),extraCharges:Pa(t.extraCharges),source:mt(t.source||"",20),websiteOrderCode:mt(t.websiteOrderCode||"",40),gstRatePercent:Pa(t.gstRatePercent),',
+    'invoice validator');
+return h})(h);
+
+// ---- patch92
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. expose the screen setter the app already has
+rep('[pe,At]=(0,$t.useState)("dashboard"),',
+    '[pe,At]=(0,$t.useState)("dashboard"),__anTabX=(window.__anTab=function(t){At(t)}),',
+    'tab setter');
+// 2. go back to Home when the app is opened again
+const A='</body>';
+if(h.split(A).length-1!==1) throw new Error('body anchor');
+const SCRIPT=String.raw`<script>/* open on Home */
+(function(){
+  var hiddenAt=0;
+  function closeOurs(){
+    ['anOrdersList','anOrderSheet','anweb','angh','angames','anSettings'].forEach(function(id){
+      var e=document.getElementById(id); if(e) e.remove();
+    });
+  }
+  function goHome(){
+    try{
+      closeOurs();
+      if(window.__anTab) window.__anTab('dashboard');
+      window.scrollTo(0,0);
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){ hiddenAt=Date.now(); return }
+    if(hiddenAt && Date.now()-hiddenAt>60000){ hiddenAt=0; setTimeout(goHome,250) }
+  });
+  window.addEventListener('pageshow',function(){ setTimeout(goHome,250) });
+})();
+</script>`;
+h=h.split(A).join(SCRIPT+A);
+return h})(h);
+
+// ---- patch93
+h=(function(h){
+const A='categories:{arrayValue:{values:(function(){var seen={},out=[];((s.items)||[]).forEach(function(it){var n=it&&it.category!=null?String(it.category).trim():\'\';if(!n)return;var k=n.toLowerCase();if(seen[k])return;seen[k]=1;var ph=(window.__anCatPhoto?window.__anCatPhoto(n):{})||{};out.push({mapValue:{fields:{name:S(n),photo:S(ph.photo||\'\'),photoThumb:S(ph.thumb||\'\')}}})});return out})()}},';
+const B='categories:{arrayValue:{values:(function(){var seen={},out=[];((s.items)||[]).forEach(function(it){var n=it&&it.category!=null?String(it.category).trim():\'\';if(!n)return;var k=n.toLowerCase();if(seen[k])return;seen[k]=1;var ph=(window.__anCatPhoto?window.__anCatPhoto(n):{})||{};out.push({mapValue:{fields:{name:S(n),photo:S(ph.photo||\'\'),photoThumb:S(ph.thumb||\'\')}}})});if(!out.length){try{var prev=JSON.parse(localStorage.getItem(\'noor_cat_cache_v1\')||\'[]\');if(prev&&prev.length)return prev}catch(e){}}try{localStorage.setItem(\'noor_cat_cache_v1\',JSON.stringify(out))}catch(e){}return out})()}},';
+const c=h.split(A).length-1;
+if(c!==1) throw new Error('categories anchor count '+c);
+h=h.split(A).join(B);
+if(h.indexOf('noor_cat_cache_v1')<0) throw new Error('guard missing');
+return h})(h);
+
+// ---- patch94
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1a. expose the Website screen's tab setter
+rep('window.__anWeb={open:open,close:close};',
+    'window.__anWeb={open:open,close:close};\nwindow.__anWebTab=function(t){tab=t;paint()};',
+    'web tab setter');
+// 1b. Games switches tab directly
+rep("  setTimeout(function(){\n    var b=document.querySelector('[data-tab=\"games\"]');\n    if(b)b.click();\n  },60);",
+    "  try{ if(window.__anWebTab) window.__anWebTab('games'); else setTimeout(function(){var b=document.querySelector('[data-tab=\"games\"]');if(b)b.click()},300) }catch(e){}",
+    'games open');
+// 2. publish with a mask and never send an empty categories array
+rep("    await fetch(base,{method:'PATCH',headers:H,body:JSON.stringify(buildShop(st,photos))});",
+    "    var shopBody=buildShop(st,photos);\n    try{\n      var cv=(shopBody.fields.categories||{}).arrayValue||{};\n      if(!((cv.values||[]).length)){ delete shopBody.fields.categories }\n    }catch(e){}\n    var smask=Object.keys(shopBody.fields||{}).map(function(k){return 'updateMask.fieldPaths='+k}).join('&');\n    await fetch(base+'?'+smask,{method:'PATCH',headers:H,body:JSON.stringify(shopBody)});",
+    'publish mask');
+// 3. Home on every return
+rep("    if(hiddenAt && Date.now()-hiddenAt>60000){ hiddenAt=0; setTimeout(goHome,250) }",
+    "    if(!hiddenAt)return;\n    hiddenAt=0;\n    try{ if(document.querySelector('[role=\"dialog\"]')||document.querySelector('[aria-modal=\"true\"]'))return }catch(e){}\n    setTimeout(goHome,250)",
+    'home on every return');
+// 4. the real bug: the categories derive read settings.items, which never exists
+rep('((s.items)||[]).forEach(function(it){var n=it&&it.category',
+    '((st.items)||[]).forEach(function(it){var n=it&&it.category',
+    'categories derive source');
+return h})(h);
+
+// ---- patch95
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. expose the drawer setter
+rep('_anOM=(window.__anOM=()=>et(!0)),',
+    '_anOM=(window.__anOM=()=>et(!0)),__anMenuX=(window.__anMenu=function(v){et(!!v)}),',
+    'menu setter');
+// 2. closing the drawer is part of going Home
+rep("      closeOurs();\n      if(window.__anTab) window.__anTab('dashboard');",
+    "      closeOurs();\n      if(window.__anMenu) window.__anMenu(false);\n      if(window.__anTab) window.__anTab('dashboard');",
+    'goHome menu');
+// 3. run the reset the moment the page is restored, then again just after
+rep("  window.addEventListener('pageshow',function(){ setTimeout(goHome,250) });",
+    "  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHome,250); setTimeout(goHome,900) });",
+    'pageshow');
+return h})(h);
+
+// ---- patch96
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. owner check: only an explicitly active non-owner blocks the screen
+rep("    if(u) return u.role==='owner';\n    for(var j=0;j<us.length;j++) if(us[j].role==='owner') return false;\n    return true;",
+    "    if(u) return u.role==='owner';\n    return true;",
+    'isOwner');
+// 2. watchdog in the startup script
+rep("  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHome,250); setTimeout(goHome,900) });",
+    "  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHome,250); setTimeout(goHome,900) });\n  var touched=false;\n  ['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){ window.addEventListener(ev,function(){touched=true},{passive:true,capture:true}) });\n  var watchUntil=Date.now()+4000;\n  var iv=setInterval(function(){\n    if(Date.now()>watchUntil||touched){ clearInterval(iv); return }\n    var drawer=document.querySelector('.fixed.inset-0.z-50');\n    if(drawer){ goHome() }\n  },300);",
+    'watchdog');
+return h})(h);
 fs.writeFileSync(out,h);
 console.log('page built.');
