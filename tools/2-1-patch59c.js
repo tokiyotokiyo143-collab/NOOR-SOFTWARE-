@@ -817,5 +817,26 @@ rep('((s.items)||[]).forEach(function(it){var n=it&&it.category',
     '((st.items)||[]).forEach(function(it){var n=it&&it.category',
     'categories derive source');
 return h})(h);
+
+// ---- patch95
+h=(function(h){
+function rep(a,b,label){
+  const c=h.split(a).length-1;
+  if(c!==1) throw new Error(label+' anchor count '+c);
+  h=h.split(a).join(b);
+}
+// 1. expose the drawer setter
+rep('_anOM=(window.__anOM=()=>et(!0)),',
+    '_anOM=(window.__anOM=()=>et(!0)),__anMenuX=(window.__anMenu=function(v){et(!!v)}),',
+    'menu setter');
+// 2. closing the drawer is part of going Home
+rep("      closeOurs();\n      if(window.__anTab) window.__anTab('dashboard');",
+    "      closeOurs();\n      if(window.__anMenu) window.__anMenu(false);\n      if(window.__anTab) window.__anTab('dashboard');",
+    'goHome menu');
+// 3. run the reset the moment the page is restored, then again just after
+rep("  window.addEventListener('pageshow',function(){ setTimeout(goHome,250) });",
+    "  window.addEventListener('pageshow',function(){ goHome(); setTimeout(goHome,250); setTimeout(goHome,900) });",
+    'pageshow');
+return h})(h);
 fs.writeFileSync(out,h);
 console.log('page built.');
