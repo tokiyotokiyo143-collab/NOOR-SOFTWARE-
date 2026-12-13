@@ -1,0 +1,51 @@
+name: Publish Noor v126 APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Get the APK built by the v126 run
+        uses: actions/download-artifact@v4
+        with:
+          name: NoorSoftware-v11-APK
+          run-id: 49108384780
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Show the APK
+        run: |
+          ls -l
+          APK=$(ls *.apk | head -1)
+          echo "APK=$APK"
+          echo "size=$(stat -c %s "$APK")"
+          echo "md5=$(md5sum "$APK" | cut -d' ' -f1)"
+          echo "sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/apkanalyzer manifest version-code "$APK" || true
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/apkanalyzer manifest version-name "$APK" || true
+          unzip -l "$APK" | grep -E 'index.html|META-INF' | head -5
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -x
+          APK=$(ls *.apk | head -1)
+          CODE=$(curl -sS -o /tmp/rel.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/tokiyotokiyo143-collab/NOOR-SOFTWARE-/releases \
+            -d '{"tag_name":"v126","name":"Noor Software v126","body":"v126. The app now runs on the shop own Firebase project (annoor-mobile-service-point). The shop data was moved there in full, and the app reads and writes it under the shop own id, so nothing depends on the sign-in email any more. Everything from v125 is included. Signed with the release key, so it installs over v125 as a normal update."}')
+          echo "create HTTP $CODE"
+          head -c 600 /tmp/rel.json; echo
+          UP=$(python3 -c "import json;print(json.load(open('/tmp/rel.json')).get('upload_url','').split('{')[0])")
+          echo "upload_url=$UP"
+          AC=$(curl -sS -o /tmp/asset.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
+            "$UP?name=NoorSoftware-v126.apk" --data-binary @"$APK")
+          echo "upload HTTP $AC"
+          head -c 600 /tmp/asset.json; echo
+          python3 -c "import json;print('download_url='+str(json.load(open('/tmp/asset.json')).get('browser_download_url')))"
