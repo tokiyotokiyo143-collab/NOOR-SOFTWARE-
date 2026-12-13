@@ -1,6 +1,6 @@
 
-// v129: item 17 (Add Stock gone everywhere, an Expenses card in its place) and the
-// Website Order card sizing. Built from v128. Anchored edits only, nothing else.
+// v129: item 17 (Add Stock gone, an Expenses card in its place), the Website Order card sizing,
+// and a quiet build number at the bottom of Settings. Anchored edits only.
 const fs=require('fs');
 const [,,inp,out]=process.argv;
 let h=fs.readFileSync(inp,'utf8');
@@ -13,7 +13,7 @@ function rep(name,from,to){
 }
 /* A: the plus sheet loses its Add Stock entry; New expense already covers it */
 rep('qa-entry',"['Add Stock','@stock'],",'');
-/* A2: the dashboard's own quick-action list carries the same entry; it goes too */
+/* A2: the dashboard quick-action list carries the same entry; it goes too */
 rep('quick-list','...(t||(e?e.stockEdit:!1)?[{id:"new-item",label:"Add Stock",subtitle:"Add SKU or update qty",icon:ri,accentClass:"text-violet-400 bg-violet-500/15 border-violet-500/40"}]:[]),','');
 /* B: the dashboard card becomes an Expenses card, gated on the expenses permission */
 rep('card-gate','v&&(0,se.jsxs)("button",{type:"button",onClick:()=>n("new-item"),className:"min-h-[64px]',
@@ -25,5 +25,32 @@ rep('tile',',{id:"tile-add-stock",label:"Add Stock",subtitle:"New SKU / Item",ic
 /* the Website Order card lives inside its own wrapper div, so the grid rule never reached it */
 rep('card-size',"'#root main .grid{align-items:stretch}',",
  "'#root main .grid{align-items:stretch}',\n    '#anOrders{height:100%}',\n    '#anOrders > .glass-card{height:100%;display:flex;flex-direction:column;justify-content:space-between}',");
+/* the build number */
+const STAMP=`<script>/* v129: the build number, quietly at the bottom of Settings */
+(function(){
+'use strict';
+var BUILD='190';
+function stamp(){
+  try{
+    var m=document.querySelector('#root main');
+    if(!m)return;
+    var d=document.getElementById('anBuild');
+    if(!d){
+      d=document.createElement('div');
+      d.id='anBuild';
+      d.style.cssText='text-align:center;font:600 11px/1.7 inherit;color:var(--text-muted,#8e929e);padding:16px 0 28px;letter-spacing:.04em';
+      d.textContent='Build '+BUILD;
+    }
+    if(d.parentElement!==m)m.appendChild(d);
+  }catch(e){}
+}
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button,a'):null;
+  if(!b)return;
+  var t=(b.innerText||'').replace(/\s+/g,' ').trim();
+  if(/^settings\b/i.test(t)){setTimeout(stamp,400);setTimeout(stamp,1200)}
+},true);
+})();</script>`;
+rep('append-stamp','</body>',STAMP+'</body>');
 fs.writeFileSync(out,h);
 console.log(JSON.stringify({anchors:counts,bytes:h.length}));
