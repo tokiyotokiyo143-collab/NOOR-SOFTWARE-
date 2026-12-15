@@ -1,0 +1,34 @@
+name: Publish v134 from artifact
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: NoorSoftware-v11-APK
+          run-id: 49608864552
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+      - name: Show file
+        run: ls -l out && sha256sum out/*.apk
+      - name: Create release and attach
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cat > /tmp/body.json <<'JSON'
+          {"tag_name":"v134","name":"Noor Software v134","body":"v134: one fix. Editing a purchase no longer puts sold stock back. The cause was in the purchase editor: it reversed the old purchase line and then applied the new one, but the reversal was floored at zero, so when the item had been sold below the reversed quantity the floor swallowed the deficit and the re-apply added the whole quantity back. Bought 10, sold 1, edit the purchase, and the stock read 10 again. Three items in his shop were affected exactly this way. Nothing else changed. Settings shows Build 195 at the bottom, Android App info shows 134. Signed with the release key, so it installs over v133 as a normal update."}
+          JSON
+          CODE=$(curl -sS -o /tmp/rel.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/tokiyotokiyo143-collab/NOOR-SOFTWARE-/releases -d @/tmp/body.json)
+          echo "create HTTP $CODE"
+          head -c 400 /tmp/rel.json; echo
+          UP=$(python3 -c "import json;d=json.load(open('/tmp/rel.json'));print(d.get('upload_url','').split('{')[0])")
+          APK=$(ls out/*.apk | head -1)
+          AC=$(curl -sS -o /tmp/asset.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/vnd.android.package-archive" "$UP?name=NoorSoftware-v134.apk" --data-binary @$APK)
+          echo "upload HTTP $AC"
+          python3 -c "import json;print('download_url='+str(json.load(open('/tmp/asset.json')).get('browser_download_url')))"
