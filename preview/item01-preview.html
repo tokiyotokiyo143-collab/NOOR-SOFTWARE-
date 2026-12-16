@@ -247,7 +247,7 @@ section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:l
 */
 (function(){
 'use strict';
-var BLOCK=/firestore\.googleapis\.com|firebaseio\.com|firestore\.googleapis\.com/i;
+var BLOCK=/firestore\.googleapis\.com|firebaseio\.com|firebasestorage\.app|storage\.googleapis\.com/i;
 function blocked(u){return BLOCK.test(String(u||''))}
 var of=window.fetch;
 window.fetch=function(input,init){
