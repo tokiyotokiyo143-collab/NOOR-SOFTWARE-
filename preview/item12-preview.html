@@ -5894,7 +5894,7 @@ function gamesSection(body){
   });
   var gh=document.getElementById('g_gh');
   if(gh)gh.style.display=(gsec==='history'?'':'none');
-  if(gsec==='history'){try{window.__anGH&&window.__anGH.open(null)}catch(e){}}
+  if(gsec==='history'){try{window.__anGH&&window.__anGH.open(null)}catch(e){} gsec='games'; window.__anW&&window.__anW.paint&&setTimeout(function(){try{window.__anW.paint()}catch(e){}},0);}
   if(gsec==='questions'){
     var add=document.getElementById('q_add');
     if(add&&!add.getAttribute('data-an128ok')){add.setAttribute('data-an128ok','1')}
