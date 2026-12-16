@@ -239,7 +239,14 @@ section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:l
   section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:last-child{display:none!important}
   section[aria-label="All Shop Actions Grid"]>div:first-child h2{font-size:11px!important}
 }
-</style></head>
+</style></head><script>
+/* PREVIEW ONLY: the app normally demands a verified owner email (a real inbox) before it opens.
+   The preview cannot send or read mail, and it cannot touch the database at all, so it treats the
+   preview account as verified. This override exists only in the preview build. */
+(function(){try{window.__anVerifiedShopOwner=function(){return true}}catch(e){}
+setInterval(function(){try{window.__anVerifiedShopOwner=function(){return true}}catch(e){}},400);})();
+</script>
+
 <script>
 /* ===== PREVIEW BUILD (item 1) =====
    - every Firestore request is blocked, so nothing on this page can read or write the shop database
