@@ -244,7 +244,7 @@ section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:l
 /* v-an7: Shop Day and Pending sit in the highlights grid as full cards, Shop Day first */
 section[aria-label="Glowing Business Highlights"]>#an5-day,
 section[aria-label="Glowing Business Highlights"]>#an5-due{
-  margin:0!important;width:100%!important;min-height:118px!important;
+  margin:0!important;width:100%!important;grid-column:auto!important;min-height:118px!important;
   padding:20px!important;border-radius:20px!important;
   display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:14px!important;
   background:var(--bg-card,#0E0E12)!important;border:1px solid var(--border-subtle,#242430)!important;
@@ -265,8 +265,10 @@ section[aria-label="Glowing Business Highlights"]>#an5-due .t small{
 section[aria-label="Glowing Business Highlights"]>#an5-day .t small.ob{color:var(--accent,#FF1F8E)!important;font-weight:700!important}
 section[aria-label="Glowing Business Highlights"]>#an5-day .go,
 section[aria-label="Glowing Business Highlights"]>#an5-due .go{
-  flex:none!important;align-self:flex-start!important;font:800 12px/1 inherit!important;
-  border:1px solid rgba(255,31,142,.4)!important;border-radius:999px!important;padding:8px 14px!important;color:#FF1F8E!important;
+  flex:none!important;align-self:flex-start!important;font:800 12px/1.2 inherit!important;
+  border:1px solid rgba(255,31,142,.45)!important;border-radius:999px!important;padding:8px 14px!important;
+  background:transparent!important;color:#FF1F8E!important;text-indent:0!important;overflow:visible!important;
+  width:auto!important;height:auto!important;min-width:0!important;
 }
 section[aria-label="Glowing Business Highlights"]>#an5-day .dot{margin-top:7px!important;width:10px!important;height:10px!important}
 </style>
