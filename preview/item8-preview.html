@@ -3766,7 +3766,7 @@ function refreshVisibility(){
       var on=String(c.k).toLowerCase()===cur;
       return '<button type="button" data-catpick="'+esc(c.k)+'" style="margin:0 6px 6px 0;padding:9px 13px;border-radius:999px;border:1px solid '+(on?'var(--accent)':'var(--border-subtle)')+';background:'+(on?'var(--accent-soft)':'transparent')+';color:'+(on?'var(--accent)':'var(--text-secondary)')+';font:800 12px/1 inherit;cursor:pointer">'+esc(c.l)+'</button>';
     }).join('');
-    bar.querySelectorAll('[data-catpick]').forEach(function(e){e.onclick=function(){D.__cat=e.getAttribute('data-catpick')||'';refreshVisibility()}});
+    bar.querySelectorAll('[data-catpick]').forEach(function(e){e.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}D.__cat=e.getAttribute('data-catpick')||'';refreshVisibility();return false}});
   }
   var list=all.filter(function(i){
     if(cur&&String(i.category||'').trim().toLowerCase()!==cur)return false;
