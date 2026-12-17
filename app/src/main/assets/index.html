@@ -3073,8 +3073,8 @@ new MutationObserver(tick).observe(document.documentElement,{childList:true,subt
 
 </script>
 <script>(function(){document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.id==='an5-si'){var b=document.getElementById('an5-bar');if(b&&!b.classList.contains('srch')){b.classList.add('srch');t.dispatchEvent(new Event('input',{bubbles:true}))}}},true);document.addEventListener('click',function(e){var d=e.target&&e.target.closest&&e.target.closest('#an5-dots');if(d){var i=document.getElementById('an5-si');if(i){i.value='';i.blur()}}},true)})();</script><script>(function(){var K='an_last_tab_v1';function nav(){return document.querySelector('nav.fixed.bottom-0')}
-document.addEventListener('click',function(e){var bt=e.target&&e.target.closest&&e.target.closest('nav.fixed.bottom-0 button');if(bt){var t=(bt.innerText||'').trim().split('\n').pop();if(t)try{localStorage.setItem(K,t)}catch(x){}}},true);
-var tries=0,iv=setInterval(function(){tries++;var n=nav();if(n){clearInterval(iv);var t=null;try{t=localStorage.getItem(K)}catch(x){}if(!t||t==='Home')return;var bs=[].slice.call(n.querySelectorAll('button'));var m=bs.filter(function(b){return (b.innerText||'').trim().split('\n').pop()===t})[0];if(m)setTimeout(function(){m.click()},400)}else if(tries>60)clearInterval(iv)},500)})();</script><script>setInterval(function(){var p=document.getElementById('an6-plus');if(!p)return;var o=[].some.call(document.querySelectorAll('.fixed'),function(e){return e!==p&&e.id!=='an6-qa'&&e.id!=='an5-bar'&&e.id!=='an6-nx'&&e.id!=='an6-pv'&&e.tagName!=='NAV'&&/All Shop Modules/.test(e.textContent||'')});p.style.visibility=o?'hidden':''},600)</script><script>/* v10: "Create shop account" on the login screen. Each shop owner signs up with their own email; their shop data is separate. */
+document.addEventListener('click',function(e){var bt=e.target&&e.target.closest&&e.target.closest('nav.fixed.bottom-0 button');if(!bt)return;if(/^Menu\b/i.test(bt.getAttribute('aria-label')||''))return;var t=(bt.innerText||'').trim().split('\n').pop();if(t)try{localStorage.setItem(K,t)}catch(x){}},true);
+var tries=0,iv=setInterval(function(){tries++;var n=nav();if(n){clearInterval(iv);var t=null;try{t=localStorage.getItem(K)}catch(x){}/* v143: the menu panel is never restored, only a page tab */if(!t||t==='Home'||/^Menu\b/i.test(t))return;var bs=[].slice.call(n.querySelectorAll('button'));var m=bs.filter(function(b){if(/^Menu\b/i.test(b.getAttribute('aria-label')||''))return false;return (b.innerText||'').trim().split('\n').pop()===t})[0];if(m)setTimeout(function(){m.click()},400)}else if(tries>60)clearInterval(iv)},500)})();</script><script>setInterval(function(){var p=document.getElementById('an6-plus');if(!p)return;var o=[].some.call(document.querySelectorAll('.fixed'),function(e){return e!==p&&e.id!=='an6-qa'&&e.id!=='an5-bar'&&e.id!=='an6-nx'&&e.id!=='an6-pv'&&e.tagName!=='NAV'&&/All Shop Modules/.test(e.textContent||'')});p.style.visibility=o?'hidden':''},600)</script><script>/* v10: "Create shop account" on the login screen. Each shop owner signs up with their own email; their shop data is separate. */
 (function(){
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var css='#nsu-link{display:block;width:100%;margin:12px 0 0;padding:12px;border-radius:14px;border:1px solid #FF1F8E66;background:transparent;color:#FF1F8E;font-weight:800;font-size:13px}'
@@ -4807,6 +4807,9 @@ function paintCard(){
   if(!host){ host=document.createElement('div'); host.id='anOrders'; }
 
   if(!onDash()){ if(host.parentNode)host.parentNode.removeChild(host); return }
+  var __nw0=0;orders.forEach(function(o){if(String(o.status||'new')==='new')__nw0++});
+  var __sig=orders.length+'/'+__nw0+'/'+(orders[0]?(orders[0].id||''):'');
+  if(host.__anSig===__sig&&host.isConnected&&paintCard._anchor&&paintCard._anchor.isConnected&&host.previousSibling===paintCard._anchor)return;
   var st=state();
   var wrap=document.querySelector('#root main, #root');
   if(!wrap)return;
@@ -4840,6 +4843,7 @@ function paintCard(){
       '<span>Website Orders</span>'+
       '<svg class="w-5 h-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg></div>'+
     '<div class="mt-2.5 text-3xl font-extrabold text-[var(--text-primary)]">'+__nw+'</div>';
+  host.__anSig=__sig;
   host.querySelectorAll('[data-oid]').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); openOrder(b.getAttribute('data-oid')) }) });
   host.style.cursor='pointer';
   host.onclick=function(e){ if(e.target&&e.target.closest&&e.target.closest('[data-oid]'))return; openList() };
@@ -5113,15 +5117,16 @@ function start(){
   pollTimer=setInterval(poll,25000);
 }
 function __an136kick(){
+  /* v143: the card's value comes from the phone's own copy, so the grid is complete on the first paint */
+  if(!orders.length){try{orders=JSON.parse(localStorage.getItem('an136oc')||'[]')||[]}catch(e){orders=[]}}
   try{start()}catch(e){}
   paintCard();
   var __n=0,__t=setInterval(function(){paintCard();if(++__n>120)clearInterval(__t)},100);
   try{
     var __root=document.getElementById('root')||document.body;
     var __mo=new MutationObserver(function(){
-      if(__mo.__q)return;
-      __mo.__q=1;
-      setTimeout(function(){__mo.__q=0;try{paintCard()}catch(e){}},50);
+      /* same frame as the paint that put the Home cards there: nothing arrives afterwards, nothing moves */
+      try{paintCard()}catch(e){}
     });
     __mo.observe(__root,{childList:true,subtree:true});
   }catch(e){}
