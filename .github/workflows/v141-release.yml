@@ -1,0 +1,98 @@
+name: Publish Noor v141 APK (signed with the release key)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/v141-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get code
+        uses: actions/checkout@v4
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace -PappVersionCode=199
+
+      - name: Require every signing secret
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+          AL: ${{ secrets.KEY_ALIAS }}
+        run: |
+          for pair in "KEYSTORE_BASE64:$KS" "KEYSTORE_PASSWORD:$SP" "KEY_PASSWORD:$KP" "KEY_ALIAS:$AL"; do
+            name="${pair%%:*}"; val="${pair#*:}"
+            if [ -z "$val" ]; then echo "MISSING SECRET: $name"; exit 1; fi
+          done
+          echo "all four signing secrets present"
+
+      - name: Sign with the release key
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+          AL: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore" || (echo "keystore decoded empty"; exit 1)
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          cp app/build/outputs/apk/debug/app-debug.apk unsigned.apk
+          zip -q -d unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' || true
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$AL" \
+            --ks-pass env:SP --key-pass env:KP \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out NoorSoftware-v141.apk unsigned.apk
+          "$BT/apksigner" verify --print-certs NoorSoftware-v141.apk | tee /tmp/certs.txt
+          grep -qi "ef0dbafc9f3bd62bb21c3fa7da98ed8e821c55586e29432725b9b99938ae1c431" /tmp/certs.txt \
+            && echo "SIGNED WITH THE RELEASE KEY" || (echo "WRONG SIGNING KEY"; exit 1)
+
+      - name: Check the bundled page
+        run: |
+          python3 -c "import zipfile,hashlib;z=zipfile.ZipFile('NoorSoftware-v141.apk');d=z.read('assets/index.html');print('page-bytes',len(d));print('page-sha256',hashlib.sha256(d).hexdigest())"
+          ls -l NoorSoftware-v141.apk
+          sha256sum NoorSoftware-v141.apk
+
+      - name: Assert the page carries the v139 fix and both v140 changes
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          d = zipfile.ZipFile('NoorSoftware-v141.apk').read('assets/index.html').decode('utf-8')
+          tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History']"
+          cancel = d.count('__cancelLinkedBillForOrder')
+          print('cancel-fix-count', cancel)
+          print('four-tabs', tabs in d)
+          print('five-photo-slots', '[0,1,2,3,4].map(function(pi){' in d)
+          print('photo-cap', 'length<5' in d, 'length>=5' in d)
+          print('preview-strings', 'PREVIEW BUILD' in d, 'add test bill' in d)
+          assert cancel == 4, 'v139 cancel fix missing from the bundled page'
+          assert tabs in d, 'four tabs missing'
+          assert '[0,1,2,3,4].map(function(pi){' in d, 'five photo slots missing'
+          assert 'length<5' in d and 'length>=5' in d, 'five photo cap missing'
+          assert 'PREVIEW BUILD' not in d and 'add test bill' not in d, 'preview strings present'
+          print('PAGE OK')
+          PY
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git push --delete origin refs/tags/v141 || true
+          gh release create v141 NoorSoftware-v141.apk --title "Noor Software v141" --notes "v141: same app as v140 - Website split into four tabs (Website, Items, Categories, History) and up to five photos per product - plus the v139 cancel-restores-stock fix, now signed with a permanent release key."
