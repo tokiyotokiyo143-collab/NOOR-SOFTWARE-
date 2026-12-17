@@ -4846,7 +4846,7 @@ async function poll(){
       };
     }).filter(function(o){return o.status!=='cancelled'});
     /* an order the customer cancelled on the website must also put its stock back, once */
-    try{ list.filter(function(o){return o.status==='cancelled'}).forEach(function(o){ __cancelLinkedBillForOrder(o.id,null) }) }catch(e){}
+    try{ list.filter(function(o){return o.status==='cancelled'}).forEach(function(o){ __cancelLinkedBillForOrder(o.id,null,o.siteCode) }) }catch(e){}
     list.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});
     var seen=loadSeen(), fresh=0;
     list.forEach(function(o){ if(!seen[o.id]){ seen[o.id]=Date.now(); fresh++ } });
@@ -5081,14 +5081,18 @@ function __orderStatusWord(s){
   if(s==='canceled'||s==='cancel')return 'cancelled';
   return 'confirmed';
 }
-function __cancelLinkedBillForOrder(orderId, invId){
+function __cancelLinkedBillForOrder(orderId, invId, orderCode){
   try{
     var done={restored:0,invoice:''};
     window.__anSetState(function(s){
       var now=new Date().toISOString();
       var hit=(s.invoices||[]).filter(function(v){
         if(String(v.status||'')!=='active')return false;
-        return (v.websiteOrderId&&String(v.websiteOrderId)===String(orderId))||(invId&&v.id===invId);
+        if(invId&&v.id===invId)return true;
+        if(v.websiteOrderId&&String(v.websiteOrderId)===String(orderId))return true;
+        if(orderCode&&String(v.websiteOrderCode||'')===String(orderCode))return true;
+        if(String(v.source||'')==='website'&&String(v.notes||'').indexOf(String(orderId))>=0)return true;
+        return false;
       });
       if(!hit.length)return s;
       var add={}; hit.forEach(function(v){ (v.items||[]).forEach(function(l){ if(l.itemId&&!l.isService) add[l.itemId]=(add[l.itemId]||0)+(Number(l.qty)||0) }) });
@@ -5139,7 +5143,7 @@ async function setOrderStatus(o,status,days,sheet,delivery){
     });
   }catch(e){}
   /* cancelling an order must put the stock back exactly once: cancel the bill it created, which restores its quantities */
-  if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id) }catch(e){} }
+  if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id, o.siteCode||orderCode(o)) }catch(e){} }
   o.status=status;
   if(!__statusOnly){ o.itemTotal=itemTotal; o.deliveryCharge=del; o.total=grand; }
   if(days){ o.deliveryDays=days; o.deliveryDate=fields.deliveryDate.stringValue }
