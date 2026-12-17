@@ -43,3 +43,5 @@ jobs:
           ls -l NoorSoftware-v140.apk
           sha256sum NoorSoftware-v140.apk
           gh release create v140 NoorSoftware-v140.apk --title "Noor Software v140" --notes "v140: the Website screen is split into four tabs (Website, Items, Categories, History), and a product can hold up to five photos."
+
+# re-run 2
