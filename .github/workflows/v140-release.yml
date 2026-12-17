@@ -35,13 +35,30 @@ jobs:
           ls -l app/src/main/assets/index.html
           python3 -c "import zipfile,hashlib;z=zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk');d=z.read('assets/index.html');print('page-bytes',len(d));print('page-sha256',hashlib.sha256(d).hexdigest())"
 
+      - name: Assert the page carries the v139 fix and both v140 changes
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          d = zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk').read('assets/index.html').decode('utf-8')
+          tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History']"
+          cancel = d.count('__cancelLinkedBillForOrder')
+          print('cancel-fix-count', cancel)
+          print('four-tabs', tabs in d)
+          print('five-photo-slots', '[0,1,2,3,4].map(function(pi){' in d)
+          print('photo-cap', 'length<5' in d, 'length>=5' in d)
+          assert cancel == 4, 'v139 cancel fix missing from the bundled page'
+          assert tabs in d, 'four tabs missing'
+          assert '[0,1,2,3,4].map(function(pi){' in d, 'five photo slots missing'
+          assert 'length<5' in d and 'length>=5' in d, 'five photo cap missing'
+          print('PAGE OK')
+          PY
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git push --delete origin refs/tags/v140 || true
           cp app/build/outputs/apk/debug/app-debug.apk NoorSoftware-v140.apk
           ls -l NoorSoftware-v140.apk
           sha256sum NoorSoftware-v140.apk
           gh release create v140 NoorSoftware-v140.apk --title "Noor Software v140" --notes "v140: the Website screen is split into four tabs (Website, Items, Categories, History), and a product can hold up to five photos."
-
-# re-run 2
