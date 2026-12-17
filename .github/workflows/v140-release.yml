@@ -1,0 +1,45 @@
+name: Publish Noor v140 APK
+
+on:
+  push:
+    paths:
+      - '.github/workflows/v140-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get code
+        uses: actions/checkout@v4
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace -PappVersionCode=140
+
+      - name: Check the bundled page
+        run: |
+          ls -l app/src/main/assets/index.html
+          python3 -c "import zipfile,hashlib;z=zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk');d=z.read('assets/index.html');print('page-bytes',len(d));print('page-sha256',hashlib.sha256(d).hexdigest())"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk NoorSoftware-v140.apk
+          ls -l NoorSoftware-v140.apk
+          sha256sum NoorSoftware-v140.apk
+          gh release create v140 NoorSoftware-v140.apk --title "Noor Software v140" --notes "v140: the Website screen is split into four tabs (Website, Items, Categories, History), and a product can hold up to five photos."
