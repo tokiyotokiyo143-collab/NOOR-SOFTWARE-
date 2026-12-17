@@ -5877,8 +5877,8 @@ window.__anWAfter=function(host){
       var row=tabRow.parentElement;
       row.setAttribute('data-an128tabs','1');
       row.innerHTML=
-        '<button type="button" data-tab="shop" class="accent-btn" style="flex:1;min-height:40px;border-radius:12px;border:0;font:800 13px/1 inherit;cursor:pointer">Website</button>'+
-        '<button type="button" data-tab="history" style="flex:1;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-elevated,#16161c);color:var(--text-primary,#fff);font:800 13px/1 inherit;cursor:pointer">History</button>';
+        '<button type="button" data-tab="shop" class="accent-btn" style="flex:1;min-height:40px;padding:0 16px;white-space:nowrap;border-radius:12px;border:0;font:800 13px/1 inherit;cursor:pointer">Website</button>'+
+        '<button type="button" data-tab="history" style="flex:1;min-height:40px;padding:0 16px;white-space:nowrap;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-elevated,#16161c);color:var(--text-primary,#fff);font:800 13px/1 inherit;cursor:pointer">History</button>';
       row.style.display='grid';row.style.gridTemplateColumns='repeat(2,1fr)';row.style.gap='8px';row.style.columnGap='8px';
       row.querySelectorAll('[data-tab]').forEach(function(b){
         b.addEventListener('click',function(){
