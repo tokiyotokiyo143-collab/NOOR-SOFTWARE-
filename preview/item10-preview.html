@@ -3486,6 +3486,7 @@ function __anCatNew(){
 window.__anCatRename=__anCatRename; window.__anCatDelete=__anCatDelete; window.__anCatNew=__anCatNew;
 window.__anCatCancel=function(){window.__anCatDel=null;paint();refreshList()};
 window.__anW={get:function(){return {S:S,D:D,tab:tab}},setTab:function(t){tab=t},paint:paint};
+try{window.__anShrinkQrTest=function(d,c){return shrinkQr(d,c)};window.__anBuildShopTest=function(st){return buildShop(st)}}catch(e){}
 window.__anPubGame=function(g){try{publishGame(g)}catch(e){}};
 function paint(){
   var st=stats();
