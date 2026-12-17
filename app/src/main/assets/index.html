@@ -4783,6 +4783,8 @@ async function poll(){
         })
       };
     }).filter(function(o){return o.status!=='cancelled'});
+    /* an order the customer cancelled on the website must also put its stock back, once */
+    try{ list.filter(function(o){return o.status==='cancelled'}).forEach(function(o){ __cancelLinkedBillForOrder(o.id,null,o.siteCode) }) }catch(e){}
     list.sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});
     var seen=loadSeen(), fresh=0;
     list.forEach(function(o){ if(!seen[o.id]){ seen[o.id]=Date.now(); fresh++ } });
@@ -5017,6 +5019,31 @@ function __orderStatusWord(s){
   if(s==='canceled'||s==='cancel')return 'cancelled';
   return 'confirmed';
 }
+function __cancelLinkedBillForOrder(orderId, invId, orderCode){
+  try{
+    var done={restored:0,invoice:''};
+    window.__anSetState(function(s){
+      var now=new Date().toISOString();
+      var hit=(s.invoices||[]).filter(function(v){
+        if(String(v.status||'')!=='active')return false;
+        if(invId&&v.id===invId)return true;
+        if(v.websiteOrderId&&String(v.websiteOrderId)===String(orderId))return true;
+        if(orderCode&&String(v.websiteOrderCode||'')===String(orderCode))return true;
+        if(String(v.source||'')==='website'&&String(v.notes||'').indexOf(String(orderId))>=0)return true;
+        return false;
+      });
+      if(!hit.length)return s;
+      var add={}; hit.forEach(function(v){ (v.items||[]).forEach(function(l){ if(l.itemId&&!l.isService) add[l.itemId]=(add[l.itemId]||0)+(Number(l.qty)||0) }) });
+      var ids={}; hit.forEach(function(v){ ids[v.id]=1; done.invoice=v.invoiceNumber||v.id });
+      var items=(s.items||[]).map(function(it){ var q=add[it.id]; return q?Object.assign({},it,{pieces:(Number(it.pieces)||0)+q,updatedAt:now}):it });
+      var invoices=(s.invoices||[]).map(function(v){ return ids[v.id]?Object.assign({},v,{status:'cancelled',cancelledAt:now,updatedAt:now}):v });
+      Object.keys(add).forEach(function(k){ done.restored+=add[k] });
+      return Object.assign({},s,{items:items,invoices:invoices});
+    });
+    return done;
+  }catch(e){ return {restored:0,invoice:''} }
+}
+try{window.__anCancelOrderBillForOrder=__cancelLinkedBillForOrder}catch(e){}
 async function setOrderStatus(o,status,days,sheet,delivery){
   status=__orderStatusWord(status);
   var t; try{ t=await tok() }catch(e){ t=null }
@@ -5053,6 +5080,8 @@ async function setOrderStatus(o,status,days,sheet,delivery){
       body:JSON.stringify({fields:lf})
     });
   }catch(e){}
+  /* cancelling an order must put the stock back exactly once: cancel the bill it created, which restores its quantities */
+  if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id, o.siteCode||orderCode(o)) }catch(e){} }
   o.status=status;
   if(!__statusOnly){ o.itemTotal=itemTotal; o.deliveryCharge=del; o.total=grand; }
   if(days){ o.deliveryDays=days; o.deliveryDate=fields.deliveryDate.stringValue }
@@ -6273,7 +6302,7 @@ async function restore(){
       var list=(jj.documents||[]).map(function(d){
         var f=d.fields||{};
         return {photo:String((f.photo||{}).stringValue||''),photoThumb:String((f.photoThumb||{}).stringValue||''),pos:Number((f.position||{}).integerValue||0)};
-      }).filter(function(p){return p.photo}).sort(function(a,b){return a.pos-b.pos}).slice(0,5);
+      }).filter(function(p){return p.photo}).sort(function(a,b){return a.pos-b.pos}).slice(0,4);
       if(!list.length)continue;
       var rec={photo:list[0].photo,photoThumb:list[0].photoThumb||'',photos:list.map(function(p){return {photo:p.photo,photoThumb:p.photoThumb||''}})};
       window.__anPhCache=window.__anPhCache||{};
