@@ -306,6 +306,9 @@ try{localStorage.setItem('annoor_tabnav_v6','0');document.documentElement.remove
 #an5-c .bar{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:14px 14px 10px;background:var(--bg-app);border-bottom:1px solid var(--border-subtle)}
 #an5-c .wrap{padding:14px}
 #an5-c .sub{color:var(--text-muted);font:600 12px/1.5 inherit}
+#an5-sheet.dues{display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.8)}
+#an5-sheet.dues .p{height:auto;max-width:30rem;max-height:92dvh;background:var(--bg-elevated);border:1px solid #FF1F8E55;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:700px){#an5-sheet.dues{align-items:center}#an5-sheet.dues .p{border-radius:20px}}
 #an5-c .cal{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-input);color:var(--text-primary);cursor:pointer;flex:none}
 @media (min-width:700px){#an5-c{align-items:center}#an5-c .p{border-radius:20px}}
 </style>
@@ -523,7 +526,7 @@ function renderDue(hero){
  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.className=nd?'due nudge':'due'}
 function openDues(){
  var old=document.getElementById('an5-sheet');if(old)old.remove();
- var sh=document.createElement('div');sh.id='an5-sheet';document.body.appendChild(sh);
+ var sh=document.createElement('div');sh.id='an5-sheet';sh.className='dues';document.body.appendChild(sh);
  sh.addEventListener('click',function(e){if(e.target===sh)close()});
  function close(){sh.remove();render()}
  var c=dcfg();c.last=Date.now();dsave(c);
