@@ -6536,7 +6536,7 @@ function dress(){
   }
   var heads=o.querySelectorAll('div[style*="font:900 19px"]');
   if(heads.length){
-    var ttl=heads[0], want=games?'Games':'Website';
+    var ttl=heads[0], want=games?'Games':({shop:'Website',items:'Items',cat:'Categories',history:'History',cod:'COD'}[String(tab||'shop')]||'Website');
     if((ttl.textContent||'').trim()!==want) ttl.textContent=want;
     var box=ttl.parentElement, sub=box&&box.children?box.children[1]:null;
     if(sub&&sub!==ttl){
