@@ -4648,6 +4648,7 @@ function itemSig(f){
   if(!f)return '';
   var parts=[];
   Object.keys(f).sort().forEach(function(k){
+    if(k==='updatedAt')return;   /* a fresh stamp on every build is not a change */
     if(k==='photo'||k==='photoThumb'){parts.push(k+':'+sigPhoto((f[k]||{}).stringValue));return}
     if(k==='photos'){var vs=((f[k]||{}).arrayValue||{}).values||[];parts.push('photos:'+vs.length+':'+vs.map(function(x){return sigPhoto(x.stringValue)}).join(','));return}
     parts.push(k+':'+sigVal(f[k]));
@@ -4655,6 +4656,11 @@ function itemSig(f){
   return parts.join('|');
 }
 function sigOf(f){ return f?sigVal(f):'' }
+/* What this phone last published, so a restart does not republish the catalogue
+   and an unchanged product is never sent again. */
+var SIG_KEY='anCatSig_'+P;
+function loadSigs(){try{var o=JSON.parse(localStorage.getItem(SIG_KEY)||'{}');return (o&&typeof o==='object')?o:{}}catch(e){return {}}}
+function saveSigs(m){try{localStorage.setItem(SIG_KEY,JSON.stringify(m))}catch(e){}}
 function hashOf(st){
   try{
     var it=buildItems(st);
@@ -4707,11 +4713,15 @@ async function push(st,photos){
       if(!dd.ok&&dd.status!==404)throw Error('Could not remove stale item');
     }
     /* Publish only the items that actually differ from what the site already has. */
-    var changed=items.filter(function(it){ return itemSig(prevById.get(publicItemId(it.id)))!==itemSig(it.fields) });
+    var prevSigs=loadSigs();
+    var changed=items.filter(function(it){ return prevSigs[it.id]!==itemSig(it.fields) });
     for(var m=0;m<changed.length;m++){
       var saved=await fetch(base+'/items/'+changed[m].id,{method:'PATCH',headers:H,body:JSON.stringify({fields:changed[m].fields})});
       if(!saved.ok)throw Error('Could not publish item');
     }
+    var nowSigs={};
+    items.forEach(function(it){ nowSigs[it.id]=itemSig(it.fields) });
+    saveSigs(nowSigs);
     /* The shop record itself only when its own settings changed. */
     var __stripT=function(f){var o={};Object.keys(f||{}).forEach(function(k){if(k!=='updatedAt')o[k]=f[k]});return o};
     var shopChanged = !old.ok || sigOf(__stripT(previous))!==sigOf(__stripT(shopBody.fields));
