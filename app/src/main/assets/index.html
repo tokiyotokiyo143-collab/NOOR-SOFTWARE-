@@ -3517,7 +3517,7 @@ function paint(){
   var body='';
   if(tab==='history'){
     body+=(window.__anWHistory?window.__anWHistory():'');
-  }else if(tab==='shop'||tab==='items'||tab==='cat'){
+  }else if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'){
     body+=
       (tab==='cat'?card('Categories',
         '<div style="font:400 12px/1.4 inherit;color:var(--text-muted,#8e929e)">Categories come from your stock. Change the name or photo customers see without changing your stock.</div>'+websiteCategoryRows()):'')+
@@ -3541,7 +3541,7 @@ function paint(){
               ''+
             '</div>';
           var panel='';
-          if(true){
+          if(op){
             var opts=(wi.options||[]);
             panel='<div style="padding:2px 0 14px">'+
               '<div style="font:700 11px/1 inherit;color:var(--text-secondary,#aaa);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border-subtle,#262630)"">Site price</div>'+
@@ -3603,7 +3603,7 @@ function paint(){
             return '<button type="button" data-acc="'+c+'" style="width:40px;height:40px;border-radius:12px;border:2px solid '+(on?'#fff':'transparent')+';background:'+c+';cursor:pointer"></button>';
           }).join('')+
         '</div>'):'')+
-      (tab==='shop'?card('Cash on delivery',
+      (tab==='cod'?card('Cash on delivery',
         websiteSwitch('w_cod_master','Cash on delivery',D.codEnabled)+
         '<div style="font:400 12px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:6px">Turn COD on only for the items you can deliver with cash on delivery.</div>'+
         '<div id="w_list" style="margin-top:10px;max-height:280px;overflow:auto"></div>'):'')+
@@ -3931,13 +3931,13 @@ function wire(){
       paint(); refreshList();
     });
   });
-  var sv=document.getElementById('w_save'); if(sv){sv.disabled=(tab==='shop'||tab==='items'||tab==='cat')&&!policyReady;sv.addEventListener('click',save)}
+  var sv=document.getElementById('w_save'); if(sv){sv.disabled=(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod')&&!policyReady;sv.addEventListener('click',save)}
   refreshList();
 }
 
 function grab(){
   if(!D)return;
-  if(tab==='shop'||tab==='items'||tab==='cat'){
+  if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'){
     var v;
     v=document.getElementById('w_link'); if(v)D.link=v.value.trim();
     v=document.getElementById('w_name'); if(v)D.name=v.value;
@@ -4631,6 +4631,30 @@ function buildShop(st,photos){
 }
 
 var lastHash='', timer=null, running=false;
+/* A cheap, stable signature of one Firestore field map: used to publish only what changed.
+   Photo payloads are compared by length plus a hash of their head and tail, so a big
+   base64 photo never has to be turned into a string just to compare it. */
+function h32(s){var h=5381,i=String(s).length;while(i)h=(h*33^String(s).charCodeAt(--i))>>>0;return h}
+function sigVal(v){
+  if(v===null||typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(sigVal).join(',')+']';
+  var o={};Object.keys(v).sort().forEach(function(k){o[k]=sigVal(v[k])});return JSON.stringify(o);
+}
+function sigPhoto(s){
+  s=String(s||''); if(!s)return '0';
+  return s.length+'.'+h32(s.slice(0,160))+'.'+h32(s.slice(-160));
+}
+function itemSig(f){
+  if(!f)return '';
+  var parts=[];
+  Object.keys(f).sort().forEach(function(k){
+    if(k==='photo'||k==='photoThumb'){parts.push(k+':'+sigPhoto((f[k]||{}).stringValue));return}
+    if(k==='photos'){var vs=((f[k]||{}).arrayValue||{}).values||[];parts.push('photos:'+vs.length+':'+vs.map(function(x){return sigPhoto(x.stringValue)}).join(','));return}
+    parts.push(k+':'+sigVal(f[k]));
+  });
+  return parts.join('|');
+}
+function sigOf(f){ return f?sigVal(f):'' }
 function hashOf(st){
   try{
     var it=buildItems(st);
@@ -4659,66 +4683,44 @@ async function push(st,photos){
     if(!old.ok&&old.status!==404)throw Error('Could not read current catalogue');
     var previous=old.ok?(await old.json()).fields||{}:{};
     var oldItems=((previous.items||{}).arrayValue||{}).values||[];
+    var prevById=new Map();
+    oldItems.forEach(function(d){var f=(d.mapValue||{}).fields||{}, id=(f.id||{}).stringValue;if(id)prevById.set(publicItemId(id),f)});
     var shopBody=buildShop(st,photos);
-    var have=new Set();
     var hideIds=new Set(Object.keys(w.hiddenItems||{}).filter(function(id){return w.hiddenItems[id]===true}).map(publicItemId));
-    oldItems.forEach(function(d){var f=(d.mapValue||{}).fields||{}, id=(f.id||{}).stringValue;if(id){have.add(publicItemId(id)); if(websiteHidden({id:id,category:(f.category||{}).stringValue},w))hideIds.add(publicItemId(id))}});
+    prevById.forEach(function(f,id){ if(websiteHidden({id:id,category:(f.category||{}).stringValue},w))hideIds.add(id) });
     st.items.forEach(function(it){if(it&&websiteHidden(it,w))hideIds.add(publicItemId(it.id))});
     if(st.items.length===0&&oldItems.length&&hideIds.size)throw Error('Stock has not loaded');
-    // Explicit hidden IDs are deleted directly, even when listing is unavailable.
-    for(var id of hideIds){
-      if(!id||want.has(id))continue;
-      var deleted=await fetch(base+'/items/'+id,{method:'DELETE',headers:H});
-      if(!deleted.ok&&deleted.status!==404)throw Error('Could not remove hidden item');
-      have.delete(id);
-    }
-    // Do not replace a nonempty public catalogue from an empty local state.
-    if(st.items.length===0&&oldItems.length){
-      delete shopBody.fields.items;delete shopBody.fields.categories;delete shopBody.fields.topSelling;have.clear();
-    }
-    for(var id of have){
-      if(!id||want.has(id))continue;
-      var removed=await fetch(base+'/items/'+id,{method:'DELETE',headers:H});
-      if(!removed.ok&&removed.status!==404)throw Error('Could not remove stale item');
-    }
-    // Never replace a published photo with an empty local one: if this session has no photo map,
-    // carry forward what the cloud already holds before anything is written.
+    /* Never replace a published photo with an empty local one: carry it forward from
+       the copy the site already holds, instead of reading every item one by one. */
     var __pmapEmpty=!(photos&&Object.keys(photos).length);
     if(__pmapEmpty){
-      var __st2=Object.assign({},st,{items:(st.items||[]).slice()});
-      for(var q=0;q<items.length;q++){
-        var __f=items[q].fields;
-        if(__f.photo||__f.photoThumb)continue;
-        try{
-          var __g=await fetch(base+'/items/'+items[q].id,{headers:H});
-          if(__g.ok){
-            var __gf=((await __g.json())||{}).fields||{};
-            if(__gf.photo)__f.photo=__gf.photo;
-            if(__gf.photoThumb)__f.photoThumb=__gf.photoThumb;
-            if(__gf.photos)__f.photos=__gf.photos;
-            if(__gf.photo||__gf.photoThumb||__gf.photos){
-              var __pid=items[q].id;
-              __st2.items=__st2.items.map(function(it){
-                if(!it||publicItemId(it.id)!==__pid)return it;
-                var ph=(__gf.photo||{}).stringValue||'', pt=(__gf.photoThumb||{}).stringValue||'';
-                var pa=((__gf.photos||{}).arrayValue||{}).values;
-                return Object.assign({},it,{photo:ph||it.photo,photoThumb:pt||it.photoThumb,
-                  photos:pa?pa.map(function(v){return v.stringValue}):it.photos});
-              });
-            }
-          }
-        }catch(e){}
-      }
-      if(__st2.items.length)shopBody=buildShop(__st2,photos);
+      items.forEach(function(it){
+        var pf=prevById.get(publicItemId(it.id)); if(!pf)return;
+        ['photo','photoThumb','photos'].forEach(function(k){ if(!it.fields[k]&&pf[k]) it.fields[k]=pf[k] });
+      });
     }
-    var smask=Object.keys(shopBody.fields).map(function(k){return 'updateMask.fieldPaths='+encodeURIComponent(k)}).join('&');
-    var updated=await fetch(base+'?'+smask,{method:'PATCH',headers:H,body:JSON.stringify(shopBody)});
-    if(!updated.ok)throw Error('Could not publish catalogue');
-    for(var m=0;m<items.length;m++){
-      var saved=await fetch(base+'/items/'+items[m].id,{method:'PATCH',headers:H,body:JSON.stringify({fields:items[m].fields})});
+    /* Delete only what is gone or hidden on the site. */
+    var __del=[];
+    prevById.forEach(function(f,id){ if(!want.has(id))__del.push(id) });
+    for(var di=0;di<__del.length;di++){
+      var dd=await fetch(base+'/items/'+__del[di],{method:'DELETE',headers:H});
+      if(!dd.ok&&dd.status!==404)throw Error('Could not remove stale item');
+    }
+    /* Publish only the items that actually differ from what the site already has. */
+    var changed=items.filter(function(it){ return itemSig(prevById.get(publicItemId(it.id)))!==itemSig(it.fields) });
+    for(var m=0;m<changed.length;m++){
+      var saved=await fetch(base+'/items/'+changed[m].id,{method:'PATCH',headers:H,body:JSON.stringify({fields:changed[m].fields})});
       if(!saved.ok)throw Error('Could not publish item');
     }
-    lastHash=hashOf(st);
+    /* The shop record itself only when its own settings changed. */
+    var __stripT=function(f){var o={};Object.keys(f||{}).forEach(function(k){if(k!=='updatedAt')o[k]=f[k]});return o};
+    var shopChanged = !old.ok || sigOf(__stripT(previous))!==sigOf(__stripT(shopBody.fields));
+    if(shopChanged){
+      if(st.items.length===0&&oldItems.length){delete shopBody.fields.items;delete shopBody.fields.categories;delete shopBody.fields.topSelling}
+      var smask=Object.keys(shopBody.fields).map(function(k){return 'updateMask.fieldPaths='+encodeURIComponent(k)}).join('&');
+      var updated=await fetch(base+'?'+smask,{method:'PATCH',headers:H,body:JSON.stringify(shopBody)});
+      if(!updated.ok)throw Error('Could not publish catalogue');
+    }
     return true;
   }catch(e){
     return false;
@@ -4727,16 +4729,49 @@ async function push(st,photos){
   }
 }
 
-/* Called after every app save. Debounced so a burst of edits costs one push. */
+/* Called after every app save. Publishes soon, only what changed, and never drops a save. */
+var pendingArgs=null, pushTimer=null, pushRunning=false, DIRTY_KEY='anCatDirty_'+P;
+function runPush(){
+  if(pushRunning)return;
+  var a=pendingArgs; if(!a)return;
+  pushRunning=true;
+  push(a.st,a.photos).then(function(ok){
+    pushRunning=false;
+    if(ok){
+      try{localStorage.removeItem(DIRTY_KEY)}catch(e){}
+      if(pendingArgs!==a)runPush();
+    }else if(window.__noorToast){
+      window.__noorToast('Website changes could not be published. Open Website and save again.');
+    }
+  },function(){pushRunning=false});
+}
 window.__anCatPing=function(st,photos){
-  if(timer)clearTimeout(timer);
-  timer=setTimeout(function(){
-    var h=hashOf(st);
-    if(h===lastHash)return;
-    push(st,photos).then(function(ok){if(!ok&&window.__noorToast)window.__noorToast('Website changes could not be published. Open Website and save again.');});
-  },15000);
+  pendingArgs={st:st,photos:photos};
+  try{localStorage.setItem(DIRTY_KEY,'1')}catch(e){}
+  if(pushTimer)clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){pushTimer=null;runPush()},2000);
 };
-window.__anCatPush=function(st,photos){lastHash='';return push(st,photos)};
+window.__anCatPush=function(st,photos){
+  pendingArgs={st:st,photos:photos};
+  if(pushTimer){clearTimeout(pushTimer);pushTimer=null}
+  if(pushRunning)return Promise.resolve(true);
+  runPush();return Promise.resolve(true);
+};
+/* Leaving the app: get the pending change out before the screen goes away. */
+try{
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'&&pendingArgs){ if(pushTimer){clearTimeout(pushTimer);pushTimer=null} runPush() } });
+  window.addEventListener('pagehide',function(){ if(pendingArgs){ if(pushTimer){clearTimeout(pushTimer);pushTimer=null} runPush() } });
+}catch(e){}
+/* If the app was closed before a change went out, publish it once on the next start. */
+setTimeout(function(){
+  try{
+    if(localStorage.getItem(DIRTY_KEY)!=='1')return;
+    var s=window.__anStateGet?window.__anStateGet():null;
+    if(!s||!Array.isArray(s.items)||!s.items.length)return;
+    pendingArgs={st:s,photos:null};
+    runPush();
+  }catch(e){}
+},6000);
 window.__anCatalogue={push:push,build:function(st,photos){return {shop:buildShop(st,photos),items:buildItems(st,photos)}}};
 })();
 </script>
@@ -5851,13 +5886,13 @@ window.__anWAfter=function(host){
     if(tabRow&&tabRow.parentElement&&!tabRow.parentElement.getAttribute('data-an128tabs')){
       var row=tabRow.parentElement;
       row.setAttribute('data-an128tabs','1');
-      var tabs=[['shop','Website'],['items','Items'],['cat','Categories'],['history','History']];
+      var tabs=[['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD']];
       var curTab=String(g.tab||'shop');
       row.innerHTML=tabs.map(function(t){
         var on=(t[0]===curTab);
         return '<button type="button" data-tab="'+t[0]+'"'+(on?' class="accent-btn"':'')+' style="flex:1;min-width:0;min-height:38px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:12px;'+(on?'border:0;':'border:1px solid var(--border-subtle,#333);background:var(--bg-elevated,#16161c);color:var(--text-primary,#fff);')+'font:800 12px/1 inherit;cursor:pointer">'+t[1]+'</button>';
       }).join('');
-      row.style.display='grid';row.style.gridTemplateColumns='repeat(4,1fr)';row.style.gap='6px';row.style.columnGap='6px';
+      row.style.display='grid';row.style.gridTemplateColumns='repeat(5,1fr)';row.style.gap='6px';row.style.columnGap='6px';
       row.querySelectorAll('[data-tab]').forEach(function(b){
         b.addEventListener('click',function(){
           try{ if(window.__anWGrab)window.__anWGrab() }catch(e){}
@@ -5884,11 +5919,12 @@ window.__anWAfter=function(host){
       if(lab&&lab.parentElement)lab.parentElement.insertBefore(sw,lab);
       if(lab)lab.style.display='none';
     });
+    var __byId=new Map();(S.items||[]).forEach(function(x){if(x)__byId.set(String(x.id),x)});
     $$('[data-wopen]',body).forEach(function(rowEl){
       if(rowEl.getAttribute('data-an128sub'))return;
       rowEl.setAttribute('data-an128sub','1');
       var id=rowEl.getAttribute('data-wopen');
-      var it=(S.items||[]).filter(function(x){return String(x.id)===String(id)})[0];
+      var it=__byId.get(String(id));
       if(!it)return;
       var line=[it.brand,it.category,it.name].filter(Boolean).join(' \u00B7 ');
       if(!line)return;
