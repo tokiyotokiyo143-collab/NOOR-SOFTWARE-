@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pending Amount - dues check (v145)</title>
+<style>
+ :root{--bg-app:#08080b;--bg-card:#0e0e12;--text:#fff;--muted:#8e929e;--sec:#aaa;--accent:#FF1F8E;--border:#262630}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg-app);color:var(--text);font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px}
+ h1{font:900 15px/1.3 inherit;margin:0 0 4px}
+ .sub{font:400 12px/1.4 inherit;color:var(--muted);margin:0 0 14px}
+ .card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:18px;margin-top:12px}
+ .row{display:flex;align-items:center;justify-content:space-between;font:700 12px/1.2 inherit;color:var(--sec)}
+ .amt{font:800 30px/1.1 inherit;color:var(--accent);margin-top:10px;font-variant-numeric:tabular-nums}
+ .note{font:400 12px/1.4 inherit;color:var(--muted);margin-top:6px}
+ .tag{display:inline-block;font:800 10px/1 inherit;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;margin-bottom:10px}
+ .before{background:#3a1d1d;color:#ff9a9a}
+ .after{background:#0f3a24;color:#7ee2a8}
+ .inputs{background:#101016;border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:14px;font:400 12px/1.6 inherit;color:var(--sec)}
+ .inputs b{color:#fff}
+ .foot{font:400 11px/1.5 inherit;color:var(--muted);margin-top:16px}
+</style></head>
+<body>
+<h1>Pending Amount card - the app's own dues calculation</h1>
+<p class="sub">Same two bills, run through the shipped v144 function and the fixed v145 function.</p>
+
+<div class="inputs">
+  <div><b>Customer 1</b> (saved customer) - bill &#8377;30, unpaid</div>
+  <div><b>Customer 2</b> (walk-in, no saved customer) - bill &#8377;50, unpaid</div>
+  <div style="margin-top:6px;color:#fff">True total owed to the shop: <b>&#8377;80</b></div>
+</div>
+
+<div class="card">
+  <span class="tag before">v144 - what he sees now</span>
+  <div class="row"><span>Pending Amount</span><span id="c1"></span></div>
+  <div class="amt" id="a1"></div>
+  <div class="note">Customer dues &amp; credit balances receivable.</div>
+</div>
+
+<div class="card">
+  <span class="tag after">v145 - after the fix</span>
+  <div class="row"><span>Pending Amount</span><span id="c2"></span></div>
+  <div class="amt" id="a2"></div>
+  <div class="note">Customer dues &amp; credit balances receivable.</div>
+</div>
+
+<p class="foot">Numbers computed by running the app's own dues function on these two bills. This is the calculation check, not a photo of the phone screen.</p>
+
+<script>function J(t){return Number.isFinite(t)?Math.round((t+Number.EPSILON)*100)/100:0}
+function Ta(t){if(t.status!=="active")return 0;let e=t.docType||"invoice";return e==="invoice"?1:e==="return"?-1:0}
+function zi(t){if(t.status!=="active")return 0;let e=t.docType||"bill";return e==="bill"?1:e==="return"?-1:0}
+function jf(t,e,r,a){let n={};for(let l of t)n[l.id]={party:l,salesTotal:0,salesPaidOnBill:0,paymentsIn:0,receivable:J(l.openingReceivable||0),purchasesTotal:0,purchasesPaidOnBill:0,paymentsOut:0,payable:J(l.openingPayable||0),netBalance:0};for(let l of e){let u=Ta(l);if(u===0)continue;let c=n[l.customerId];c&&(c.salesTotal=J(c.salesTotal+l.grandTotal*u),c.salesPaidOnBill=J(c.salesPaidOnBill+l.amountPaid*u),c.receivable=J(c.receivable+l.balanceDue*u))}for(let l of r){let u=zi(l);if(u===0)continue;let c=n[l.supplierId];c&&(c.purchasesTotal=J(c.purchasesTotal+l.grandTotal*u),c.purchasesPaidOnBill=J(c.purchasesPaidOnBill+l.amountPaid*u),c.payable=J(c.payable+l.balanceDue*u))}for(let l of a){let u=n[l.partyId];u&&(l.direction==="in"?(u.paymentsIn=J(u.paymentsIn+l.amount),u.receivable=J(u.receivable-l.amount)):(u.paymentsOut=J(u.paymentsOut+l.amount),u.payable=J(u.payable-l.amount)))}let i=0,o=0;return{list:Object.values(n).map(l=>(l.netBalance=J(l.receivable-l.payable),l.netBalance>0&&(i=J(i+l.netBalance)),l.netBalance<0&&(o=J(o+Math.abs(l.netBalance))),l)),byId:n,totalReceivable:i,totalPayable:o}}</script>
+<script>window.__jfOld=jf;</script>
+<script>function J(t){return Number.isFinite(t)?Math.round((t+Number.EPSILON)*100)/100:0}
+function Ta(t){if(t.status!=="active")return 0;let e=t.docType||"invoice";return e==="invoice"?1:e==="return"?-1:0}
+function zi(t){if(t.status!=="active")return 0;let e=t.docType||"bill";return e==="bill"?1:e==="return"?-1:0}
+function jf(t,e,r,a){let n={},__unrec=0,__uk={},__uncount=0;for(let l of t)n[l.id]={party:l,salesTotal:0,salesPaidOnBill:0,paymentsIn:0,receivable:J(l.openingReceivable||0),purchasesTotal:0,purchasesPaidOnBill:0,paymentsOut:0,payable:J(l.openingPayable||0),netBalance:0};for(let l of e){let u=Ta(l);if(u===0)continue;let c=n[l.customerId];if(c){c.salesTotal=J(c.salesTotal+l.grandTotal*u);c.salesPaidOnBill=J(c.salesPaidOnBill+l.amountPaid*u);c.receivable=J(c.receivable+l.balanceDue*u)}else{/* v145: a bill with no saved customer is still money owed */let __b=J((Number(l.balanceDue)||0)*u);if(__b!==0){__unrec=J(__unrec+__b);if(u>0&&(Number(l.balanceDue)||0)>0){let __k=String(l.customerPhone||'').replace(/[^0-9]/g,'')||('n:'+String(l.customerName||'').toLowerCase());if(!__uk[__k]){__uk[__k]=1;__uncount++}}}}}for(let l of r){let u=zi(l);if(u===0)continue;let c=n[l.supplierId];c&&(c.purchasesTotal=J(c.purchasesTotal+l.grandTotal*u),c.purchasesPaidOnBill=J(c.purchasesPaidOnBill+l.amountPaid*u),c.payable=J(c.payable+l.balanceDue*u))}for(let l of a){let u=n[l.partyId];u&&(l.direction==="in"?(u.paymentsIn=J(u.paymentsIn+l.amount),u.receivable=J(u.receivable-l.amount)):(u.paymentsOut=J(u.paymentsOut+l.amount),u.payable=J(u.payable-l.amount)))}let i=0,o=0;return{list:Object.values(n).map(l=>(l.netBalance=J(l.receivable-l.payable),l.netBalance>0&&(i=J(i+l.netBalance)),l.netBalance<0&&(o=J(o+Math.abs(l.netBalance))),l)),byId:n,totalReceivable:J(i+__unrec),totalPayable:o,unassignedReceivable:__unrec,unassignedCount:__uncount}}</script>
+<script>
+var state={
+  parties:[{id:'pty_1',name:'Customer 1',phone:'9876500001',openingReceivable:0,openingPayable:0}],
+  invoices:[
+    {id:'i1',status:'active',docType:'invoice',customerId:'pty_1',customerName:'Customer 1',customerPhone:'9876500001',grandTotal:30,amountPaid:0,balanceDue:30},
+    {id:'i2',status:'active',docType:'invoice',customerId:'',customerName:'Customer 2',customerPhone:'9876500002',grandTotal:50,amountPaid:0,balanceDue:50}
+  ],purchases:[],payments:[]
+};
+function inr(n){return '\u20B9'+Math.round(+n||0).toLocaleString('en-IN')}
+var o=window.__jfOld(state.parties,state.invoices,state.purchases,state.payments);
+var oc=o.list.filter(function(x){return x.netBalance>0}).length+(o.unassignedCount||0);
+document.getElementById('a1').textContent=inr(o.totalReceivable);
+document.getElementById('c1').textContent=oc+' '+(oc===1?'customer':'customers');
+var f=jf(state.parties,state.invoices,state.purchases,state.payments);
+var fc=f.list.filter(function(x){return x.netBalance>0}).length+(f.unassignedCount||0);
+document.getElementById('a2').textContent=inr(f.totalReceivable);
+document.getElementById('c2').textContent=fc+' '+(fc===1?'customer':'customers');
+</script>
+</body></html>
