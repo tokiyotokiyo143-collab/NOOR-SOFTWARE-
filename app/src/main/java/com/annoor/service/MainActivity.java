@@ -27,6 +27,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
@@ -290,6 +291,59 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void save(String name, String mime, String base64) {
             saveBytes(name, mime, Base64.decode(base64, Base64.DEFAULT));
+        }
+
+        /**
+         * v144: hand a generated bill PDF to WhatsApp as a real file.
+         * The page already builds the PDF and calls this; without it the page could
+         * only open wa.me with text, which is why bills arrived as text only.
+         */
+        @JavascriptInterface
+        public void shareFile(String name, String mime, String base64, String caption, String phone) {
+            try {
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                String safe = (name == null || name.trim().isEmpty()) ? "bill.pdf" : name.trim();
+                safe = safe.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (safe.length() == 0) safe = "bill.pdf";
+                File dir = new File(getCacheDir(), "shared");
+                if (!dir.exists() && !dir.mkdirs()) throw new Exception("no cache dir");
+                File out = new File(dir, safe);
+                try (FileOutputStream os = new FileOutputStream(out)) {
+                    os.write(bytes);
+                }
+                String type = (mime == null || mime.trim().isEmpty()) ? "application/pdf" : mime.trim();
+                Uri uri = FileProvider.getUriForFile(MainActivity.this,
+                        getPackageName() + ".fileprovider", out);
+
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(type);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                if (caption != null && !caption.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, caption);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                Intent direct = null;
+                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                    Intent wa = new Intent(send);
+                    wa.setPackage(pkg);
+                    if (getPackageManager().resolveActivity(wa, 0) != null) {
+                        direct = wa;
+                        break;
+                    }
+                }
+                final Intent go = (direct != null) ? direct : Intent.createChooser(send, "Send bill PDF");
+                go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(go);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this,
+                                "Could not open WhatsApp for the bill", Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Could not share the bill PDF", Toast.LENGTH_LONG).show());
+            }
         }
 
         @JavascriptInterface
