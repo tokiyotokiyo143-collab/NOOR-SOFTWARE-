@@ -3566,6 +3566,13 @@ function paint(){
           btn('Copy','w_copy',true)+
         '</div>'+
         '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:8px">This is the link customers open. Change it when the site moves.</div>'):'')+
+      (tab==='items'?card('Offers',
+        '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:8px">Everything in Items is listed here. Switch an offer on and that product shows first on your website.</div>'+
+        ((S.items||[]).filter(function(x){return x&&!x.isService}).map(function(x,n){
+          var wi=(D.items&&D.items[x.id])||{};
+          var nm=[x.model||x.name||'',x.color||''].filter(Boolean).join(' ');
+          return websiteSwitch('w_of_'+n,nm,!!wi.offer,'data-woffer="'+esc(x.id)+'"');
+        }).join('')||'<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e)">No items in stock yet.</div>')):'')+
       (tab==='items'?card('Products on the website',
         '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:6px">Every item in your stock is listed here. Tap a product to set its site price, colour, delivery, options and details. The Show switch hides it from the site only - it stays in the app and in your stock.</div>'+
         '<input id="w_psearch" type="text" autocomplete="off" placeholder="Search products by name" value="'+esc(window.__anWSearch||'')+'" style="width:100%;box-sizing:border-box;min-height:42px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit;margin-bottom:8px">'+
@@ -4013,6 +4020,11 @@ function grab(){
       var cur=D.items[id]||(D.items[id]={});
       if(k==='on')cur.on=!!el.checked; else cur[k]=el.value;
     });
+    host.querySelectorAll('[data-woffer]').forEach(function(el){
+      var id=el.getAttribute('data-woffer');
+      var cur=D.items[id]||(D.items[id]={});
+      cur.offer=!!el.checked;
+    });
     host.querySelectorAll('[data-woi]').forEach(function(el){
       var id=el.getAttribute('data-woi'), k=el.getAttribute('data-wof'), ix=+el.getAttribute('data-wok');
       var cur=D.items[id]||(D.items[id]={});
@@ -4043,6 +4055,7 @@ async function save(){
       if(String(w.price!=null?w.price:'').trim()!=='')o.price=String(w.price).trim();
       if(String(w.color!=null?w.color:'').trim()!=='')o.color=String(w.color).trim();
       if(String(w.delivery!=null?w.delivery:'').trim()!=='')o.delivery=String(w.delivery).trim();
+      if(w.offer)o.offer=true;
       if(Object.keys(o).length)out[id]=o});return out})(), hiddenItems:{...D.hiddenItems}, hiddenCategories:{...D.hiddenCategories}, categoryDisplay:{...D.categoryDisplay}, updatedAt:new Date().toISOString()
   };
   harvestQuestions();
