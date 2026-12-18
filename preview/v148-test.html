@@ -39,8 +39,7 @@ window.__seed=function(n){
 function boot(){ if(!window.__anSetState){return setTimeout(boot,250)} if(!window.__seeded){window.__seeded=1;try{window.__seed(3)}catch(e){}} }
 setTimeout(boot,900);
 })();
-</script>
-<script>try{document.documentElement.setAttribute("data-anboot","1");setTimeout(function(){try{document.documentElement.removeAttribute("data-anboot")}catch(e){}},3000)}catch(e){}</script><style>html[data-anboot] .fixed.inset-0.z-50{display:none!important}</style><script>// Firestore rejects fields whose value is undefined. Remove them (recursively) before cloud writes.
+</script><script>try{document.documentElement.setAttribute("data-anboot","1");setTimeout(function(){try{document.documentElement.removeAttribute("data-anboot")}catch(e){}},3000)}catch(e){}</script><style>html[data-anboot] .fixed.inset-0.z-50{display:none!important}</style><script>// Firestore rejects fields whose value is undefined. Remove them (recursively) before cloud writes.
 window.__anLSstrip=function(st){try{if(!st||!Array.isArray(st.items))return st;var it=st.items.map(function(x){if(!x||typeof x!=="object"||(!x.photo&&!x.photoThumb))return x;var c={};for(var k in x){if(!Object.prototype.hasOwnProperty.call(x,k)||k==="photo"||k==="photoThumb")continue;c[k]=x[k]}return c});return Object.assign({},st,{items:it})}catch(e){return st}};
 window.__noorStrip=function s(v){if(Array.isArray(v))return v.map(function(x){var y=s(x);return y===undefined?null:y});if(v&&typeof v==='object'){var p=Object.getPrototypeOf(v);if(p!==Object.prototype&&p!==null)return v;var o={};for(var k in v){if(Object.prototype.hasOwnProperty.call(v,k)){var y=s(v[k]);if(y!==undefined)o[k]=y}}return o}return v};
 window.__anCanon=function c(v){if(Array.isArray(v))return"["+v.map(c).join(",")+"]";if(v&&typeof v==="object"){var p=Object.getPrototypeOf(v);if(p!==Object.prototype&&p!==null)return JSON.stringify(v);var ks=Object.keys(v).sort(),o=[];for(var i=0;i<ks.length;i++){var k=ks[i];o.push(JSON.stringify(k)+":"+c(v[k]))}return"{"+o.join(",")+"}"}return JSON.stringify(v)};
@@ -6528,6 +6527,10 @@ function dress(){
   if(!o||!o.firstElementChild)return;
   var tab=null;
   try{ tab=(window.__anW&&window.__anW.get)?window.__anW.get().tab:null }catch(e){}
+  /* only do work when the open tab (or the overlay's own markup) actually changed */
+  var __sig=String(tab)+'|'+(o.getAttribute('data-an128tabs')?'1':'0')+'|'+(o.firstElementChild?o.firstElementChild.childElementCount:'0');
+  if(o.__anDressSig===__sig)return;
+  o.__anDressSig=__sig;
   var games=(tab==='games');
   var c=document.getElementById('w_close');
   if(c){
