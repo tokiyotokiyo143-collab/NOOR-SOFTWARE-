@@ -5273,9 +5273,11 @@ function openOrder(id){
         return;
       }
       if(ns==='delivered'){
+        if(__orderHasActiveBill(o.id)){ if(window.__noorToast)window.__noorToast('This order is already billed.'); return }
         __ask('Order delivered?',function(){
           try{ bill(o,null,__chg) }catch(e){}
           setOrderStatus(o,'delivered',0,host2,__chg);
+          setTimeout(function(){ try{ openOrder(o.id) }catch(e){} },700);
         });
         return;
       }
@@ -5287,7 +5289,26 @@ function openOrder(id){
   });
 }
 
+function __orderHasActiveBill(orderId){
+  try{
+    var st=state(); if(!st)return false;
+    var id=String(orderId||''); if(!id)return false;
+    return (st.invoices||[]).some(function(v){
+      if(String(v.status||'')!=='active')return false;
+      if(v.websiteOrderId&&String(v.websiteOrderId)===id)return true;
+      if(String(v.source||'')==='website'&&String(v.notes||'').indexOf(id)>=0)return true;
+      return false;
+    });
+  }catch(e){ return false }
+}
+
 function bill(o,sheet,charge){
+  /* exactly once: an order that already has a live bill never gets a second one */
+  if(!o||!o.id)return 0;
+  window.__anBilling=window.__anBilling||{};
+  if(window.__anBilling[o.id])return 0;
+  if(__orderHasActiveBill(o.id)){ if(window.__noorToast)window.__noorToast('This order is already billed.'); return 0 }
+  window.__anBilling[o.id]=1;
   var st=state();
   if(!st||!window.__anSetState){ if(window.__noorToast)window.__noorToast('Open this from the app to bill it.'); return }
   var __web=!!(o&&o.id);
@@ -5333,6 +5354,7 @@ function bill(o,sheet,charge){
   o.inv=inv;
   orders=orders.map(function(x){return x.id===o.id?Object.assign({},x,{inv:inv}):x});
   if(sheet)sheet.remove();
+  try{ delete window.__anBilling[o.id] }catch(e){}
   if(window.__noorToast) window.__noorToast('Bill '+inv.invoiceNumber+' saved');
   return inv.grandTotal;
 }
@@ -5455,7 +5477,11 @@ async function setOrderStatus(o,status,days,sheet,delivery,dateStr){
   /* cancelling an order must put the stock back exactly once: cancel the bill it created, which restores its quantities */
   if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id, o.siteCode||orderCode(o)) }catch(e){} }
   o.status=status;
-  if(status==='confirmed'&&fields.deliveryDate){ try{ __noorMailOrder(o) }catch(e){} }
+  if(status==='confirmed'&&fields.deliveryDate&&!o.mailSent&&!o.confirmationEmailSentAt){
+    o.mailSent=true;
+    fields.confirmationEmailSentAt={timestampValue:now.toISOString()};
+    try{ __noorMailOrder(o) }catch(e){}
+  }
   if(!__statusOnly){ o.itemTotal=itemTotal; o.deliveryCharge=del; o.total=grand; }
   if(days){ o.deliveryDays=days; o.deliveryDate=fields.deliveryDate.stringValue }
   orders=orders.map(function(x){ return x.id===o.id?Object.assign({},x,{status:o.status,total:o.total,itemTotal:o.itemTotal,deliveryCharge:o.deliveryCharge,deliveryDays:o.deliveryDays,deliveryDate:o.deliveryDate,billed:x.billed,inv:o.inv}):x });
