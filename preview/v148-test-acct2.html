@@ -9,7 +9,7 @@ var of=window.fetch;
 window.fetch=function(i,init){var u=(typeof i==='string')?i:(i&&i.url)||'';if(blocked(u))return Promise.reject(new Error('PREVIEW: database blocked'));return of.apply(this,arguments)};
 try{var OX=window.XMLHttpRequest;function PX(){var x=new OX(),o=x.open;x.open=function(m,u){if(blocked(u))throw new Error('PREVIEW: database blocked');return o.apply(x,arguments)};return x}PX.prototype=OX.prototype;window.XMLHttpRequest=PX}catch(e){}
 window.__anPreview=true;
-try{localStorage.setItem('noor_shop_v10','ravi@example.com');localStorage.setItem('noor_def_owner_v1','aleemu@noor-shop.example')}catch(e){}
+try{localStorage.setItem('noor_def_owner_v1','aleemu@noor-shop.example')}catch(e){}
 /* a fake camera: hands the app a small real JPEG so the whole photo path runs */
 window.__anPhotoSrc=function(cb){
   try{
