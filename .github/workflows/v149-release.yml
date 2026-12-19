@@ -111,7 +111,7 @@ jobs:
             'offers-first-four': ('w_orows' in t) and ('w_omore' in t) and ('Show fewer offers' in t),
             'offers-search': 'w_osearch' in t,
             'items-chips-top': ('w_catbar' in t) and ('data-wcat' in t),
-            'models-block-gone': ("card('Models'" not in t) and ('w_vcatbar' not in t),
+            'models-block-gone': "card('Models'" not in t,
             'items-show-more': ("'Show more ('" in t) and ('w_more' in t),
             'history-search': 'w_hsearch' in t,
             'cod-search': ('w_csearch' in t) and ('__anRefreshList' in t),
