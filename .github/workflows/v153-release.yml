@@ -28,7 +28,7 @@ jobs:
           gradle-version: 9.3.1
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace -PappVersionCode=211
+        run: gradle assembleDebug --no-daemon --stacktrace -PappVersionCode=212
 
       - name: Require every signing secret
         env:
@@ -101,7 +101,7 @@ jobs:
               return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
           tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
           checks = {
-            'page-unchanged': hashlib.sha256(d).hexdigest() == 'ff087fd0508b07e0dd7e587f18e5d3f730b93fc7e4e5defe4eb3449dfba7cd5c',
+            'page-unchanged': hashlib.sha256(d).hexdigest() == '1e5b47d2aff4b513199d5736ef3fd500b2c0b5684e1f367d4ade6e71db680254',
             'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t)
                           and ('Order delivered?' in t),
             'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
@@ -122,6 +122,7 @@ jobs:
             'website-bill': ("docType:(__web?'websiteBill':'invoice')" in t) and ("nextWebBillSeq" in t),
             'website-bill-dates': ('Order date: ' in t) and ('Delivery date: ' in t),
             'no-mark-word-on-delivery': ('mark it delivered' not in t),
+            'bill-dates-readable': ('function __dmy(iso)' in t) and ("' \\xB7 Order date: '+__dmy(" in t),
             'exactly-once-bill': ('function __orderHasActiveBill(orderId)' in t)
                                  and ("if(__orderHasActiveBill(o.id)){ if(window.__noorToast)window.__noorToast('This order is already billed.'); return }" in t),
             'in-flight-lock': ('window.__anBilling[o.id]' in t),
