@@ -9,7 +9,6 @@ var of=window.fetch;
 window.fetch=function(i,init){var u=(typeof i==='string')?i:(i&&i.url)||'';if(blocked(u))return Promise.reject(new Error('PREVIEW: database blocked'));return of.apply(this,arguments)};
 try{var OX=window.XMLHttpRequest;function PX(){var x=new OX(),o=x.open;x.open=function(m,u){if(blocked(u))throw new Error('PREVIEW: database blocked');return o.apply(x,arguments)};return x}PX.prototype=OX.prototype;window.XMLHttpRequest=PX}catch(e){}
 window.__anPreview=true;
-try{localStorage.setItem('noor_def_owner_v1',String(localStorage.getItem('noor_shop_v10')||''))}catch(e){}
 /* a fake camera: hands the app a small real JPEG so the whole photo path runs */
 window.__anPhotoSrc=function(cb){
   try{
@@ -813,10 +812,10 @@ try{
       var owner=Mr(jr)||Mr(LEG)||'';
       var def=Mr(LEG)||Mr(__anDefOwner)||'';
       if(!owner)return 'annoor-mobile-service-point';
-      if(def)return (owner===def)?'annoor-mobile-service-point':('shop-'+window.__anSK(owner));
+      if(def)return (owner===def)?'annoor-mobile-service-point':window.__anSK(owner);
       /* owner not known yet: never fall back to the other shop's document */
       try{ if(localStorage.getItem('__s-'+window.__anSK(owner)))return 'annoor-mobile-service-point' }catch(e){}
-      return 'shop-'+window.__anSK(owner);
+      return window.__anSK(owner);
     }catch(e){ return 'annoor-mobile-service-point' }
   };
 }catch(e){}function Iw(t){return t?t.role==="owner"||__anSameShop(t.email)?{...ji}:{...gu,...t.permissions||{}}:{...gu}}var Ew=10080*60*1e3;function GBe(t,e=Date.now()){if(!t||typeof t.email!="string"||!t.email.includes("@"))return!1;let r=t.expiresAt?Date.parse(t.expiresAt):t.verifiedAt?Date.parse(t.verifiedAt)+Ew:Number.NaN;return Number.isFinite(r)?e<=r:!1}function PW(){try{let t=localStorage.getItem(DN);if(!t)return null;let e=JSON.parse(t);if(!GBe(e))return localStorage.removeItem(DN),null;let r=String(e.verifiedAt||new Date().toISOString()),a=String(e.expiresAt||new Date(Date.parse(r)+Ew).toISOString());return{email:Mr(e.email),displayName:String(e.displayName||""),uid:String(e.uid||""),verifiedAt:r,expiresAt:a}}catch{return null}}function TW(t){try{let e=Date.parse(t.verifiedAt)||Date.now(),r=t.expiresAt||new Date(e+Ew).toISOString();localStorage.setItem(DN,JSON.stringify({...t,email:Mr(t.email),expiresAt:r}))}catch{}}function Aw(){try{localStorage.removeItem(DN)}catch{}}var kW=null,RW=null;function m4(t){RW=t,t&&t(kW)}function d4(t){kW=t;try{RW?.(t)}catch{}}var h4=[{id:"annoor-pink",name:"AMOLED Pink",accent:"#FF1F8E",accentHover:"#C20A72",bgApp:"#000000",bgCard:"#0E0E12"},{id:"electric-cyan",name:"Midnight Cyan",accent:"#06B6D4",accentHover:"#0891B2",bgApp:"#090D12",bgCard:"#131A22"},{id:"emerald-pro",name:"Emerald Ledger",accent:"#10B981",accentHover:"#059669",bgApp:"#080C0A",bgCard:"#121A16"},{id:"royal-amber",name:"Obsidian Gold",accent:"#F59E0B",accentHover:"#D97706",bgApp:"#0A0908",bgCard:"#171512"}],LW=["Silicon Cover","Printed Cover","Copy Cover","Ipak Cover","Tempered Glass","Cable","Charger","Battery","Display","Accessories","Second-Hand Phone","Repair Service"],PN={shopName:(()=>{try{return localStorage.getItem("noor_newshop_name_"+jr)||"Noor Software"}catch(e){return"Noor Software"}})(),address:"",instagram:"",phone:"",website:"",gstNumber:"",invoiceTerms:"Goods once sold will not be taken back without original bill.",logoDataUrl:"",upiQrDataUrl:"",upiId:"",colorMode:"dark",themePreset:"annoor-pink",accentColor:"#FF1F8E",bgColor:"#000000",cardColor:"#0E0E12",lowStockDefault:3,invoicePrefix:"AN-",nextInvoiceSeq:1,nextPurchaseSeq:1,nextRepairSeq:1,language:"en",pinEnabled:!1,pinCode:"",lockSync:!1,lockSalt:"",lockHash:"",activeUserId:"usr_owner",users:[{id:"usr_owner",name:"Owner",email:jr,role:"owner",enabled:!0,permissions:{...ji}}],openingCashBalance:0,lastBackupAt:null};function Nw(){return{schemaVersion:f4,settings:{...PN,users:PN.users.map(t=>({...t,permissions:t.permissions?{...t.permissions}:void 0}))},categories:[...LW],items:[],invoices:[],purchases:[],parties:[],payments:[],expenses:[],repairs:[],bankAccounts:[],cashBankTxns:[],lastSavedAt:null}}function TN(){try{let t=localStorage.getItem(p4);if(!t)return[];let e=JSON.parse(t);return Array.isArray(e)?e:[]}catch{return[]}}function Vn(t,e,r,a){try{let n=TN(),o=[{id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,timestamp:new Date().toISOString(),level:t,source:e,message:String(r||"Unknown error"),stack:a?String(a).slice(0,1200):void 0},...n].slice(0,80);return localStorage.setItem(p4,JSON.stringify(o)),o}catch{return[]}}function OW(){try{localStorage.removeItem(p4)}catch{}}function eb(t){let e=Nw();if(!t||typeof t!="object")return e;let r=t,a=r.settings&&typeof r.settings=="object"?r.settings:{},{geminiApiKey:n,geminiModel:i,...o}=a,s={...PN,...o};s.nextInvoiceSeq=typeof s.nextInvoiceSeq=="number"&&Number.isFinite(s.nextInvoiceSeq)&&s.nextInvoiceSeq>=1?Math.floor(s.nextInvoiceSeq):1,s.nextPurchaseSeq=typeof s.nextPurchaseSeq=="number"&&Number.isFinite(s.nextPurchaseSeq)&&s.nextPurchaseSeq>=1?Math.floor(s.nextPurchaseSeq):1,s.nextRepairSeq=typeof s.nextRepairSeq=="number"&&Number.isFinite(s.nextRepairSeq)&&s.nextRepairSeq>=1?Math.floor(s.nextRepairSeq):1,s.lowStockDefault=typeof s.lowStockDefault=="number"&&Number.isFinite(s.lowStockDefault)&&s.lowStockDefault>=0?Math.floor(s.lowStockDefault):3,s.openingCashBalance=typeof s.openingCashBalance=="number"&&Number.isFinite(s.openingCashBalance)?s.openingCashBalance:0,s.colorMode=s.colorMode==="light"?"light":"dark",s.language=s.language==="ta"?"ta":"en",s.pinEnabled=!!s.pinEnabled,s.pinCode=typeof s.pinCode=="string"?s.pinCode.replace(/\D/g,"").slice(0,6):"",s.lockSync=!!s.lockSync,s.lockSalt=typeof s.lockSalt=="string"?s.lockSalt.slice(0,64):"",s.lockHash=typeof s.lockHash=="string"?s.lockHash.slice(0,128):"",s.gstNumber=typeof s.gstNumber=="string"?s.gstNumber:"",s.invoiceTerms=typeof s.invoiceTerms=="string"?s.invoiceTerms:PN.invoiceTerms;let l=Array.isArray(s.users)?s.users.filter(c=>c&&typeof c.id=="string"&&typeof c.name=="string").map(c=>{let d=Mr(typeof c.email=="string"?c.email:""),f=c.role==="owner"||__anSameShop(d),p=f?"owner":"staff";return{id:c.id,authUid:typeof c.authUid=="string"&&c.authUid.trim()?c.authUid.trim().slice(0,128):void 0,name:c.name.trim()||"User",email:f?d||jr:d,role:p,enabled:f?!0:c.enabled!==!1,permissions:f?{...ji}:{...gu,...c.permissions&&typeof c.permissions=="object"?c.permissions:{}},pin:typeof c.pin=="string"?c.pin:void 0}}):[];l.some(c=>c.role==="owner")||l.unshift({id:"usr_owner",name:"Owner",email:jr,role:"owner",enabled:!0,permissions:{...ji},pin:void 0}),s.users=l,s.users.some(c=>c.id===s.activeUserId)||(s.activeUserId=s.users[0].id);let u=Array.isArray(r.categories)&&r.categories.length>0?Array.from(new Set(r.categories.map(c=>String(c||"").trim()).filter(Boolean))):[...LW];return{schemaVersion:f4,settings:s,categories:u,items:Array.isArray(r.items)?r.items:[],invoices:Array.isArray(r.invoices)?r.invoices:[],purchases:Array.isArray(r.purchases)?r.purchases:[],parties:Array.isArray(r.parties)?r.parties:[],payments:Array.isArray(r.payments)?r.payments:[],expenses:Array.isArray(r.expenses)?r.expenses:[],repairs:Array.isArray(r.repairs)?r.repairs:[],bankAccounts:Array.isArray(r.bankAccounts)?r.bankAccounts:[],cashBankTxns:Array.isArray(r.cashBankTxns)?r.cashBankTxns:[],lastSavedAt:typeof r.lastSavedAt=="string"?r.lastSavedAt:null}}function AW(t){return t.items.length>0||t.invoices.length>0||t.purchases.length>0||t.parties.length>0||t.expenses.length>0||t.payments.length>0||t.repairs.length>0||t.bankAccounts.length>0||t.cashBankTxns.length>0||!!t.settings.logoDataUrl||!!t.settings.upiQrDataUrl||!!t.settings.phone}function MW(){return new Promise((t,e)=>{if(typeof indexedDB>"u"){e(new Error("IndexedDB is unavailable in this browser context."));return}let r=indexedDB.open(jBe,HBe);r.onupgradeneeded=()=>{let a=r.result;a.objectStoreNames.contains(tb)||a.createObjectStore(tb),a.objectStoreNames.contains("photos")||a.createObjectStore("photos")},r.onsuccess=()=>t(r.result),r.onerror=()=>e(r.error||new Error("Failed to open IndexedDB"))})}async function NW(t){let e=await MW();return new Promise((r,a)=>{try{let o=e.transaction(tb,"readonly").objectStore(tb).get(t);o.onsuccess=()=>r(o.result),o.onerror=()=>a(o.error)}catch(n){a(n)}})}async function qBe(t){let e=await MW();return new Promise((r,a)=>{try{let n=e.transaction(tb,"readwrite"),i=n.objectStore(tb);i.put(t,_W),i.put(t,DW),n.oncomplete=()=>r(),n.onerror=()=>a(n.error||new Error("IndexedDB write failed")),n.onabort=()=>a(n.error||new Error("IndexedDB write aborted"))}catch(n){a(n)}})}async function g4(){let t=!1,e=!1,r=[];try{navigator.storage&&typeof navigator.storage.persist=="function"&&(t=await navigator.storage.persist())}catch(n){Vn("warn","storage.persist","Could not request persistent storage",String(n))}try{window.self!==window.top&&(e=!0,r.push("Opened inside an embedded preview frame \u2014 browser data may not stay permanent here."))}catch{e=!0,r.push("Opened inside a restricted preview window.")}try{(window.location.protocol==="content:"||window.location.protocol==="about:")&&(e=!0,r.push("Opened from a temporary viewer (chat/email). Open the saved HTML file directly in Chrome."))}catch{}let a=!1;try{let n="__annoor_ls_test__";localStorage.setItem(n,"1"),localStorage.removeItem(n),a=!0}catch{e=!0,r.push("Browser storage is blocked or Private/Incognito mode is active.")}if(typeof indexedDB>"u"&&!a)e=!0,r.push("Both IndexedDB and localStorage are unavailable in this browser.");else if(typeof indexedDB<"u"&&navigator.storage&&typeof navigator.storage.estimate=="function")try{let n=await navigator.storage.estimate();n.quota&&n.quota<50*1024*1024&&(e=!0,r.push("Low browser storage quota detected (possible Incognito/Private mode). Export backups regularly."))}catch{}return{persisted:t,isRestrictedContext:e,warningMessage:r.length>0?r.join(" "):null}}async function FW(){try{let t=await NW(_W);if(t&&typeof t=="object")return{state:await phMerge(eb(t)),recoveredFrom:"indexeddb"}}catch(t){Vn("error","loadInitialAppState.primaryIDB","Failed reading primary IndexedDB",t instanceof Error?t.stack:String(t))}try{let t=await NW(DW);if(t&&typeof t=="object")return Vn("warn","loadInitialAppState.mirrorIDB","Recovered data from IndexedDB mirror"),{state:await phMerge(eb(t)),recoveredFrom:"indexeddb-mirror"}}catch(t){Vn("error","loadInitialAppState.mirrorIDB","Failed reading mirror IndexedDB",t instanceof Error?t.stack:String(t))}try{let t=localStorage.getItem(_N);if(t){let e=JSON.parse(t);if(e&&typeof e=="object")return Vn("warn","loadInitialAppState.localStorage","Recovered data from localStorage backup copy"),{state:await phMerge(eb(e)),recoveredFrom:"localstorage"}}}catch(t){Vn("error","loadInitialAppState.localStorage","Failed reading localStorage backup",t instanceof Error?t.stack:String(t))}return{state:Nw(),recoveredFrom:"fresh"}}window.__anSaveNow=v4;window.__anLoadNow=FW;var __anPv=0;function phSplit(st){let items=Array.isArray(st&&st.items)?st.items:[],photos={},clean=[],ids={};for(let it of items){if(it&&typeof it==="object"&&(it.photo||it.photoThumb||(Array.isArray(it.photos)&&it.photos.length))){photos[String(it.id)]={photo:typeof it.photo==="string"?it.photo:"",photoThumb:typeof it.photoThumb==="string"?it.photoThumb:"",photos:Array.isArray(it.photos)?it.photos.slice(0,5):[]};let c={};for(let k in it){if(Object.prototype.hasOwnProperty.call(it,k)&&k!=="photo"&&k!=="photoThumb"&&k!=="photos")c[k]=it[k]}clean.push(c)}else clean.push(it);if(it&&it.id!=null)ids[String(it.id)]=1}return{state:Object.assign({},st,{items:clean}),photos:photos,ids:ids}}
@@ -3590,13 +3589,16 @@ function paint(){
           btn('Copy','w_copy',true)+
         '</div>'+
         '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:8px">This is the link customers open. Change it when the site moves.</div>'):'')+
-      (tab==='items'?card('Offers',
-        '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:8px">Everything in Items is listed here. Switch an offer on and that product shows first on your website.</div>'+
-        ((S.items||[]).filter(function(x){return x&&!x.isService}).map(function(x,n){
-          var wi=(D.items&&D.items[x.id])||{};
-          var nm=[x.model||x.name||'',x.color||''].filter(Boolean).join(' ');
-          return websiteSwitch('w_of_'+n,nm,!!wi.offer,'data-woffer="'+esc(x.id)+'"');
-        }).join('')||'<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e)">No items in stock yet.</div>')):'')+
+      (tab==='offers'?card('Offers',
+        '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:8px">The products you have switched on as offers. They show first on your website. Switch one off to take it out.</div>'+
+        (function(){
+          var on=(S.items||[]).filter(function(x){return x&&!x.isService&&((D.items&&D.items[x.id]||{}).offer)});
+          if(!on.length)return '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e)">No offers yet. Open a product in Items and switch on "Show as an offer on the website".</div>';
+          return on.map(function(x,n){
+            var nm=[x.model||x.name||'',x.color||''].filter(Boolean).join(' ');
+            return websiteSwitch('w_off_'+n,nm,true,'data-wi="'+esc(x.id)+'" data-wf="offer"');
+          }).join('');
+        })()):'')+
       (tab==='items'?card('Products on the website',
         '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:6px">Every item in your stock is listed here. Tap a product to set its site price, colour, delivery, options and details. The Show switch hides it from the site only - it stays in the app and in your stock.</div>'+
         '<input id="w_psearch" type="text" autocomplete="off" placeholder="Search products by name" value="'+esc(window.__anWSearch||'')+'" style="width:100%;box-sizing:border-box;min-height:42px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit;margin-bottom:8px">'+
@@ -3619,6 +3621,7 @@ function paint(){
               '<div style="font:700 11px/1 inherit;color:var(--text-secondary,#aaa);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border-subtle,#262630)">Site colour</div>'+
               '<input type="text" data-wi="'+esc(x.id)+'" data-wf="color" value="'+esc(wi.color!=null?wi.color:'')+'" placeholder="Same as the app" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit">'+
               '<div style="font:700 11px/1 inherit;color:var(--text-secondary,#aaa);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border-subtle,#262630)">Delivery</div>'+
+              websiteSwitch('w_of_'+esc(x.id),'Show as an offer on the website',!!wi.offer,'data-wi="'+esc(x.id)+'" data-wf="offer"')+
               '<input type="text" inputmode="decimal" data-wi="'+esc(x.id)+'" data-wf="delivery" value="'+esc(wi.delivery!=null?wi.delivery:'')+'" placeholder="Blank = shop charge" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit">'+
               '<div style="font:800 12px/1 inherit;color:var(--text-primary,#fff);margin:14px 0 4px">Options</div>'+
               '<div style="font:400 11px/1.45 inherit;color:var(--text-muted,#8e929e);margin-bottom:8px">One row per choice, like Red or 128GB. The price is that option\u2019s full selling price.</div>'+
@@ -4025,13 +4028,13 @@ host.querySelectorAll('[data-wphadd]').forEach(function(el){
       paint(); refreshList();
     });
   });
-  var sv=document.getElementById('w_save'); if(sv){sv.disabled=(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod')&&!policyReady;sv.addEventListener('click',save)}
+  var sv=document.getElementById('w_save'); if(sv){sv.disabled=(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'||tab==='offers')&&!policyReady;sv.addEventListener('click',save)}
   refreshList();
 }
 
 function grab(){
   if(!D)return;
-  if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'){
+  if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'||tab==='offers'){
     var v;
     v=document.getElementById('w_link'); if(v)D.link=v.value.trim();
     v=document.getElementById('w_name'); if(v)D.name=v.value;
@@ -4043,7 +4046,7 @@ function grab(){
     host.querySelectorAll('[data-wi]').forEach(function(el){
       var id=el.getAttribute('data-wi'), k=el.getAttribute('data-wf');
       var cur=D.items[id]||(D.items[id]={});
-      if(k==='on')cur.on=!!el.checked; else cur[k]=el.value;
+      if(k==='on'||k==='offer')cur[k]=!!el.checked; else cur[k]=el.value;
     });
     host.querySelectorAll('[data-woffer]').forEach(function(el){
       var id=el.getAttribute('data-woffer');
@@ -4089,7 +4092,7 @@ async function save(){
     var __pool=(games.questions||[]).filter(function(x){return String(x.text||'').trim()});
     if(!__pool.length){toast('The question pool is empty, so nothing was saved. Add a question first, or leave the existing questions alone.');return}
   }
-  if(tab==='shop'||tab==='items'||tab==='cat'){
+  if(tab==='shop'||tab==='items'||tab==='cat'||tab==='offers'){
     if(!policyReady||policyLoading){toast('Website controls are not ready. Reopen Website and try again.');return}
     var saveBtn=document.getElementById('w_save');if(saveBtn)saveBtn.disabled=true;
     try{
@@ -5982,7 +5985,7 @@ window.__anWAfter=function(host){
     var S=g.S||{}, D=g.D||{};
 
     /* heading: names the tab that is actually open */
-    var __lbl={shop:'Website',items:'Items',cat:'Categories',history:'History',cod:'COD'}[String(g.tab||'shop')]||'Website';
+    var __lbl={shop:'Website',items:'Items',cat:'Categories',history:'History',cod:'COD',offers:'Offers'}[String(g.tab||'shop')]||'Website';
     var hd=$$('div',host);
     for(var i=0;i<hd.length;i++){
       var sub=hd[i];
@@ -6007,13 +6010,13 @@ window.__anWAfter=function(host){
     if(tabRow&&tabRow.parentElement&&!tabRow.parentElement.getAttribute('data-an128tabs')){
       var row=tabRow.parentElement;
       row.setAttribute('data-an128tabs','1');
-      var tabs=[['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD']];
+      var tabs=[['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']];
       var curTab=String(g.tab||'shop');
       row.innerHTML=tabs.map(function(t){
         var on=(t[0]===curTab);
         return '<button type="button" data-tab="'+t[0]+'"'+(on?' class="accent-btn"':'')+' style="flex:1;min-width:0;min-height:38px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:12px;'+(on?'border:0;':'border:1px solid var(--border-subtle,#333);background:var(--bg-elevated,#16161c);color:var(--text-primary,#fff);')+'font:800 12px/1 inherit;cursor:pointer">'+t[1]+'</button>';
       }).join('');
-      row.style.display='grid';row.style.gridTemplateColumns='repeat(5,1fr)';row.style.gap='6px';row.style.columnGap='6px';
+      row.style.display='grid';row.style.gridTemplateColumns='repeat(6,1fr)';row.style.gap='6px';row.style.columnGap='6px';
       row.querySelectorAll('[data-tab]').forEach(function(b){
         b.addEventListener('click',function(){
           try{ if(window.__anWGrab)window.__anWGrab() }catch(e){}
@@ -6587,7 +6590,7 @@ function dress(){
   }
   var heads=o.querySelectorAll('div[style*="font:900 19px"]');
   if(heads.length){
-    var ttl=heads[0], want=games?'Games':({shop:'Website',items:'Items',cat:'Categories',history:'History',cod:'COD'}[String(tab||'shop')]||'Website');
+    var ttl=heads[0], want=games?'Games':({shop:'Website',items:'Items',cat:'Categories',history:'History',cod:'COD',offers:'Offers'}[String(tab||'shop')]||'Website');
     if((ttl.textContent||'').trim()!==want) ttl.textContent=want;
     var box=ttl.parentElement, sub=box&&box.children?box.children[1]:null;
     if(sub&&sub!==ttl){
