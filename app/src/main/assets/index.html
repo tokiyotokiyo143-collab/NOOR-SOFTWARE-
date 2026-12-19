@@ -3563,7 +3563,7 @@ function paint(){
           (on.length>4?'<button type="button" id="w_omore" style="margin-top:10px;min-height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:transparent;color:var(--accent,#FF1F8E);font:800 12px/1 inherit;cursor:pointer">Show all '+on.length+' offers</button>':'');
         })()):'')+
       (tab==='items'?card('Products on the website',
-        '<div style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:6px">Every item in your stock is listed here. Tap a product to set its site price, colour, delivery, options and details. The Show switch hides it from the site only - it stays in the app and in your stock.</div>'+
+        '<div id="w_count" style="font:400 12px/1.5 inherit;color:var(--text-muted,#8e929e);margin-bottom:8px"></div>'+
         '<input id="w_psearch" type="text" autocomplete="off" placeholder="Search products by name" value="'+esc(window.__anWSearch||'')+'" style="width:100%;box-sizing:border-box;min-height:42px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit;margin-bottom:8px">'+
         '<div id="w_catbar" style="display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0;-webkit-overflow-scrolling:touch"></div>'+
         '<div id="w_rows">'+
@@ -3952,7 +3952,9 @@ host.querySelectorAll('[data-wphadd]').forEach(function(el){
       (S.items||[]).forEach(function(x){
         if(!x||x.isService)return;
         var c=String(x.category||'').trim(); if(!c)return;
-        var k=c.toLowerCase(); if(seen[k])return; seen[k]=1; out.push(c);
+        var k=c.toLowerCase(); if(seen[k])return;
+        if(D.hiddenCategories&&D.hiddenCategories[k]===true)return;
+        seen[k]=1; out.push(c);
       });
       return out;
     })();
@@ -3965,7 +3967,8 @@ host.querySelectorAll('[data-wphadd]').forEach(function(el){
       if(rows)[].slice.call(rows.children).forEach(function(row){
         var head=row.querySelector?row.querySelector('[data-wopen]'):null; if(!head)return;
         var rc=String(head.getAttribute('data-wcat')||'').toLowerCase();
-        var hit=(!pick||rc===pick)&&(!s||(head.textContent||'').toLowerCase().indexOf(s)>=0);
+        var catOff=!!(rc&&D.hiddenCategories&&D.hiddenCategories[rc]===true);
+        var hit=!catOff&&(!pick||rc===pick)&&(!s||(head.textContent||'').toLowerCase().indexOf(s)>=0);
         if(hit)total++;
         var vis=hit&&shown<limit;
         if(vis)shown++;
@@ -4008,6 +4011,25 @@ host.querySelectorAll('[data-wphadd]').forEach(function(el){
     }
     box.addEventListener('input',function(){window.__anWLimit=7;apply()});
     apply();
+    /* one small live line: how many models, how many on the website, how many off */
+    var countEl=document.getElementById('w_count');
+    var updateCount=function(){
+      if(!countEl)return;
+      var all=(S.items||[]).filter(function(x){return x&&!x.isService});
+      var boxes={};
+      [].slice.call(document.querySelectorAll('#w_rows input[data-wf="on"]')).forEach(function(b){boxes[b.getAttribute('data-wi')]=b.checked});
+      var on=0;
+      all.forEach(function(x){
+        var wi=(D.items&&D.items[x.id])||{};
+        var shown=Object.prototype.hasOwnProperty.call(boxes,String(x.id))?boxes[String(x.id)]:(wi.on!==false);
+        var catOff=!!(D.hiddenCategories&&D.hiddenCategories[String(x.category||'').trim().toLowerCase()]===true);
+        if(shown&&!catOff)on++;
+      });
+      var off=all.length-on;
+      countEl.textContent=all.length+' models \u00B7 '+on+' on the website \u00B7 '+off+' off';
+    };
+    [].slice.call(document.querySelectorAll('#w_rows input[data-wf="on"]')).forEach(function(b){b.addEventListener('change',updateCount)});
+    updateCount();
   })();
   (function(){
     var rows=document.getElementById('w_orows'); if(!rows)return;
@@ -4666,7 +4688,7 @@ function buildItems(st,photos){
     var f={
       model:S(it.model||''), color:S((__wp.color!=null&&String(__wp.color).trim()!=='')?String(__wp.color).trim():(it.color||'')), alsoFits:S(it.alsoFits||''),
       category:S((st.categories||[]).find(function(c){return typeof c==='string'&&c.trim().toLowerCase()===String(it.category||'').trim().toLowerCase()})||it.category||''), price:N(price), pieces:I(it.pieces),
-      codEligible:{booleanValue:(function(){var __on=(w.codEnabled!==false);var __has=!!(w.cod&&Object.prototype.hasOwnProperty.call(w.cod,it.id));return __has?(__on&&w.cod[it.id]===true):__on})()},
+      codEligible:{booleanValue:(function(){var __on=(w.codEnabled!==false);var __has=!!(w.cod&&Object.prototype.hasOwnProperty.call(w.cod,it.id));return __has?(__on&&w.cod[it.id]===true):false})()},
       updatedAt:TS()
     };
     var __p=it.photo||(photos&&photos[it.id]&&photos[it.id].photo)||'';
@@ -5087,13 +5109,28 @@ function openOrder(id){
   var host2=document.createElement('div'); host2.id='anOrderSheet';
   host2.style.cssText='position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center';
   var lines=(o.lines||[]).map(function(l){
+    var __meta=[];
+    if(Number(l.qty)>1)__meta.push(inr(Number(l.price)||0)+' each');
+    if(l.offer===true)__meta.push('Offer price');
     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-subtle,#222)">'+
-      '<span style="font:600 12px/1.35 inherit;color:var(--text-primary,#fff)">'+esc([l.model,l.color].filter(Boolean).join(' \u00B7 ')||'Item')+' \u00D7 '+l.qty+'</span>'+
+      '<span style="flex:1;min-width:0;font:600 12px/1.35 inherit;color:var(--text-primary,#fff)">'+esc([l.model,l.color].filter(Boolean).join(' \u00B7 ')||'Item')+' \u00D7 '+l.qty+
+        (__meta.length?'<span style="display:block;font:400 11px/1.3 inherit;color:var(--text-muted,#8e929e);margin-top:2px">'+esc(__meta.join(' \u00B7 '))+'</span>':'')+
+      '</span>'+
       '<span style="font:700 12px/1 inherit;color:var(--text-primary,#fff)">'+inr(l.price*l.qty)+'</span></div>';
   }).join('');
   host2.innerHTML='<div class="w-full max-w-[520px] max-h-[88vh] overflow-auto bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] rounded-t-[20px] px-4 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))]">'+
     '<h2 class="text-xl font-extrabold text-[var(--text-primary)] tracking-tight truncate">'+esc(o.name||'Website order')+'</h2>'+
     '<p class="text-xs text-[var(--text-muted)] mt-0.5">'+esc(o.phone||'')+(o.altPhone?' / '+esc(o.altPhone):'')+(o.address?' \u00B7 '+esc(o.address):'')+'</p>'+
+    '<div class="mt-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2">'+
+      '<div class="text-xs font-extrabold text-[var(--text-muted)]" style="letter-spacing:.06em;text-transform:uppercase">Customer</div>'+
+      '<div class="text-xs text-[var(--text-primary)] mt-1">Name: '+esc(o.name||'-')+'</div>'+
+      '<div class="text-xs text-[var(--text-primary)] mt-0.5">Phone: '+esc(o.phone||'-')+(o.altPhone?' / '+esc(o.altPhone):'')+'</div>'+
+      '<div class="text-xs text-[var(--text-primary)] mt-0.5">Address: '+esc(o.address||'-')+'</div>'+
+      (Array.isArray(o.addressHistory)&&o.addressHistory.length?'<div class="text-xs text-[var(--text-muted)] mt-1">Earlier addresses: '+o.addressHistory.map(function(a){return esc(String(a))}).join(' \u00B7 ')+'</div>':'')+
+      '<div class="text-xs text-[var(--text-muted)] mt-1">Order placed: '+esc(o.at?new Date(Number(o.at)).toLocaleString():'')+'</div>'+
+      (o.deliveryDate?'<div class="text-xs text-[var(--text-muted)] mt-0.5">Delivery promised: '+esc(o.deliveryDate)+'</div>':'')+
+      (o.deliveredAt?'<div class="text-xs text-[var(--text-muted)] mt-0.5">Delivered on: '+esc(String(o.deliveredAt).slice(0,10))+'</div>':'')+
+    '</div>'+
     (o.customerEditedAt?'<div class="mt-2 rounded-xl border border-[var(--border-neon)] bg-[var(--accent-soft)] px-3 py-2">'+
       '<div class="text-xs font-extrabold text-[var(--accent)]">Customer changed the delivery details</div>'+
       '<div class="text-xs text-[var(--text-primary)] mt-1">Address: '+esc(o.address||'(not given)')+'</div>'+
@@ -5119,8 +5156,12 @@ function openOrder(id){
       '</div>'+
       (String(o.status||'new')!=='delivered'?'<button type="button" data-ost="delivered" class="w-full min-h-[48px] rounded-[16px] mt-2 border border-[var(--border-neon)] bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]">Mark delivered</button>':'')+
       '<div class="flex gap-2 mt-2">'+
+        '<button type="button" data-odays="1" class="flex-1 min-h-[46px] rounded-[16px] border border-[var(--border-neon)] bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">Deliver in 1 day</button>'+
         '<button type="button" data-odays="2" class="flex-1 min-h-[46px] rounded-[16px] border border-[var(--border-neon)] bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">Deliver in 2 days</button>'+
-        '<button type="button" data-odays="3" class="flex-1 min-h-[46px] rounded-[16px] border border-[var(--border-neon)] bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">Deliver in 3 days</button>'+
+      '</div>'+
+      '<div class="flex items-center gap-2 mt-2">'+
+        '<input id="anOrderDate" type="date" value="'+esc(String(o.deliveryDate||'').slice(0,10))+'" class="flex-1 min-h-[44px] rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] px-3 text-xs font-bold text-[var(--text-primary)]">'+
+        '<button type="button" id="anOrderDateSet" class="min-h-[44px] px-3 rounded-xl border border-[var(--border-neon)] bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">Use this date</button>'+
       '</div>'+
     '</div>'+
     (String(o.status||'new')==='confirmed'?'<button type="button" id="anOrderWa" class="accent-btn w-full min-h-[52px] rounded-[16px] mt-3 text-base font-extrabold">Send WhatsApp to customer</button>'+'<p class="text-xs text-[var(--text-muted)] mt-1.5 text-center">PDF bill #'+esc((o.inv&&o.inv.invoiceNumber)||orderCode(o))+' \u00B7 opens WhatsApp with the bill attached</p>'+'<button type="button" id="anOrderSumWa" class="w-full min-h-[48px] rounded-[16px] mt-2 border border-[var(--border-neon)] bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]">Send order summary on WhatsApp</button>':'')+
@@ -5145,9 +5186,29 @@ function openOrder(id){
     if(inv&&window.__noorSend){ window.__noorSend(inv,(st2&&st2.settings)||{}); return }
     window.open(waLink(o),'_blank');
   };
+  var __armed=null, __armTimer=null;
+  var __dateSet=document.getElementById('anOrderDateSet');
+  if(__dateSet)__dateSet.onclick=function(){
+    var __d=(document.getElementById('anOrderDate')||{}).value||'';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(__d)){ if(window.__noorToast)window.__noorToast('Pick a delivery date first.'); return }
+    setOrderStatus(o,'confirmed',0,host2,Math.max(0,Number((document.getElementById('anOrderDel')||{}).value)||0),__d);
+  };
   host2.querySelectorAll('[data-ost]').forEach(function(b){
     b.onclick=function(){
       var ns=b.getAttribute('data-ost');
+      /* ask before it happens: the first tap arms, the second tap does it */
+      if(ns==='confirmed'||ns==='cancelled'){
+        if(__armed!==ns){
+          __armed=ns;
+          if(!b.getAttribute('data-orig'))b.setAttribute('data-orig',b.textContent);
+          b.textContent=(ns==='confirmed'?'Tap again to confirm':'Tap again to cancel');
+          clearTimeout(__armTimer);
+          __armTimer=setTimeout(function(){ if(b.getAttribute('data-orig'))b.textContent=b.getAttribute('data-orig'); __armed=null },5000);
+          return;
+        }
+        __armed=null; clearTimeout(__armTimer);
+        if(b.getAttribute('data-orig'))b.textContent=b.getAttribute('data-orig');
+      }
       if(ns==='confirmed'){
         var __chg=Math.max(0,Number((document.getElementById('anOrderDel')||{}).value)||0);
         bill(o,null,__chg);
@@ -5247,7 +5308,7 @@ function __cancelLinkedBillForOrder(orderId, invId, orderCode){
   }catch(e){ return {restored:0,invoice:''} }
 }
 try{window.__anCancelOrderBillForOrder=__cancelLinkedBillForOrder}catch(e){}
-async function setOrderStatus(o,status,days,sheet,delivery){
+async function setOrderStatus(o,status,days,sheet,delivery,dateStr){
   status=__orderStatusWord(status);
   var t; try{ t=await tok() }catch(e){ t=null }
   if(!t){ if(window.__noorToast)window.__noorToast('Sign in to change this order.'); return }
@@ -5259,9 +5320,14 @@ async function setOrderStatus(o,status,days,sheet,delivery){
   var __statusOnly=(status==='delivered');
   var fields=__statusOnly?{status:{stringValue:status},statusUpdatedAt:{timestampValue:now.toISOString()}}
     :{status:{stringValue:status},statusUpdatedAt:{timestampValue:now.toISOString()},itemTotal:__numF(itemTotal),deliveryCharge:__numF(del),total:__numF(grand)};
+  var __pick=(dateStr&&/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr)))?String(dateStr):'';
+  if(!days&&__pick){
+    var __p0=new Date(__pick+'T00:00:00');
+    days=Math.max(0,Math.round((__p0.getTime()-new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime())/86400000));
+  }
   if(days){
     fields.deliveryDays={integerValue:String(days)};
-    fields.deliveryDate={stringValue:new Date(now.getTime()+days*86400000).toISOString().slice(0,10)};
+    fields.deliveryDate={stringValue:__pick||new Date(now.getTime()+days*86400000).toISOString().slice(0,10)};
   }
   var mask=Object.keys(fields).map(function(k){return 'updateMask.fieldPaths='+k}).join('&');
   try{
