@@ -294,6 +294,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 9876543210 / +91 98765 43210 / 09876543210 -> 919876543210@s.whatsapp.net */
+    private String waJid(String raw) {
+        try {
+            String d = String.valueOf(raw == null ? "" : raw).replaceAll("[^0-9]", "");
+            while (d.startsWith("0")) d = d.substring(1);
+            if (d.length() == 10) d = "91" + d;
+            if (d.length() < 10 || d.length() > 15) return "";
+            return d + "@s.whatsapp.net";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     private void askNotificationsOnce() {
         try {
             if (Build.VERSION.SDK_INT < 33) return;
@@ -361,10 +374,22 @@ public class MainActivity extends Activity {
                 if (caption != null && !caption.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, caption);
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
+                /* v152: open THAT customer's chat with the bill already attached, so the
+                   shop keeper only taps send. WhatsApp's jid field is undocumented but
+                   has been stable for years; if it is ignored we still land on the share
+                   flow, which never hangs. */
+                String jid = waJid(phone);
+                if (jid.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "No customer number on this bill - add the customer's number first.",
+                            Toast.LENGTH_LONG).show());
+                    return;
+                }
                 Intent direct = null;
                 for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
                     Intent wa = new Intent(send);
                     wa.setPackage(pkg);
+                    wa.putExtra("jid", jid);
                     if (getPackageManager().resolveActivity(wa, 0) != null) {
                         direct = wa;
                         break;
