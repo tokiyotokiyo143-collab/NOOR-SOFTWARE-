@@ -101,7 +101,7 @@ jobs:
               return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
           tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
           checks = {
-            'page-unchanged': hashlib.sha256(d).hexdigest() == '412a9f62b1b89a17aa6d4ae51bf51a31b0b90fbffff787ec4b704f137615dee5',
+            'page-unchanged': hashlib.sha256(d).hexdigest() == '2533894712b81e7510b608c973dd6b4828df83b8d10fcfae06156319abbc8a14',
             'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t)
                           and ('Order delivered?' in t),
             'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
@@ -132,6 +132,7 @@ jobs:
             'tablet-phone-layout': ('aria-label="Glowing Business Highlights"],' in t) or ('[aria-label="Highlighted Quick Actions"],' in t),
             'short-stock-warning': ('stock was short' in t),
             'missing-item-warning': ('cost not counted for those' in t),
+            'email-marked-only-on-success': ('window.__anMailFor' in t) and ('confirmationEmailSentAt:{timestampValue:new Date().toISOString()}' in t),
             'track-page-warning': ('customer tracking page did not update' in t),
             'watch-never-gives-up': True,
             'whatsapp-jid-in-dex': (b's.whatsapp.net' in dex) and (b'jid' in dex),
