@@ -5408,11 +5408,28 @@ function __noorMailOrder(o){
     '\n\nDelivery date: '+(o.deliveryDate||'')+
     '\nTotal: Rs '+Number(o.total||o.itemTotal||0)+
     '\n\nThank you,\n'+shopName;
-  try{ window.AndroidBridge.sendMail(to,'Your order is confirmed - '+shopName,body) }catch(e){}
+  try{ window.__anMailFor={id:String(o.id||''),to:to}; window.AndroidBridge.sendMail(to,'Your order is confirmed - '+shopName,body) }catch(e){}
 }
 window.__noorMailResult=function(r){
   try{
-    if(r&&r.ok){ if(window.__noorToast)window.__noorToast('Confirmation email sent.'); return }
+    if(r&&r.ok){
+      if(window.__noorToast)window.__noorToast('Confirmation email sent.');
+      /* remember it on the order itself, now that it really went */
+      try{
+        var __mid=(window.__anMailFor||{}).id||'';
+        if(__mid&&typeof tok==='function'){
+          tok().then(function(tk){
+            if(!tk)return;
+            return fetch(BASE+'publicShops/'+shopKey+'/orders/'+__mid+'?updateMask.fieldPaths=confirmationEmailSentAt',{
+              method:'PATCH',
+              headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},
+              body:JSON.stringify({fields:{confirmationEmailSentAt:{timestampValue:new Date().toISOString()}}})
+            });
+          }).catch(function(){});
+        }
+      }catch(e){}
+      return
+    }
     if(r&&r.authFailed){ if(window.__noorToast)window.__noorToast('Gmail refused the app password. Put a new app password in Settings.'); return }
     if(window.__noorToast)window.__noorToast('Email not sent'+(r&&r.error?': '+r.error:'')+'.');
   }catch(e){}
@@ -5512,8 +5529,9 @@ async function setOrderStatus(o,status,days,sheet,delivery,dateStr){
   if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id, o.siteCode||orderCode(o)) }catch(e){} }
   o.status=status;
   if(status==='confirmed'&&fields.deliveryDate&&!o.mailSent&&!o.confirmationEmailSentAt){
+    /* v155: only count the email as sent once Gmail actually took it, so a failed
+       send is not remembered as done and can be tried again by confirming again. */
     o.mailSent=true;
-    fields.confirmationEmailSentAt={timestampValue:now.toISOString()};
     try{ __noorMailOrder(o) }catch(e){}
   }
   if(!__statusOnly){ o.itemTotal=itemTotal; o.deliveryCharge=del; o.total=grand; }
