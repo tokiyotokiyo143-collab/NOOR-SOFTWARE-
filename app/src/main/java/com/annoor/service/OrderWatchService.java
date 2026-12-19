@@ -111,19 +111,42 @@ public class OrderWatchService extends Service {
 
     private void loop() {
         int fails = 0;
+        boolean told = false;
         while (running) {
             try {
                 pollOnce();
                 fails = 0;
+                if (told) {
+                    told = false;
+                    try { updateWatch("Watching for website orders"); } catch (Exception ignored) { }
+                }
             } catch (Exception e) {
                 fails++;
-                if (fails >= 6) {
-                    running = false;
-                    stopSelf();
-                    break;
+                /* never give up: a phone with no signal for a while must still be
+                   watching when the signal comes back. After a few misses, say so
+                   on the permanent notification instead of pretending all is well. */
+                if (fails >= 6 && !told) {
+                    told = true;
+                    try { updateWatch("Could not check orders - open the app once"); } catch (Exception ignored) { }
                 }
             }
-            SystemClock.sleep(fails > 0 ? 60000L : 25000L);
+            SystemClock.sleep(fails >= 6 ? 300000L : (fails > 0 ? 60000L : 25000L));
+        }
+    }
+
+    private void updateWatch(String text) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, CHANNEL_WATCH)
+                    : new Notification.Builder(this);
+            b.setContentTitle(text)
+                    .setSmallIcon(android.R.drawable.ic_menu_agenda)
+                    .setOngoing(true)
+                    .setContentIntent(openApp());
+            nm.notify(ID_WATCH, b.build());
+        } catch (Exception ignored) {
         }
     }
 
