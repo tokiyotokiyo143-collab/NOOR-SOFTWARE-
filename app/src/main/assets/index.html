@@ -6174,6 +6174,18 @@ async function ctx(){
   return {tok:t};
 }
 
+/* ---------- the customer email card, shown at the top of the Website tab ---------- */
+function mailCardHtml(){
+  return     '<div id="w_mailbox" style="margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111)">'+
+     '<div style="font:800 12px/1.2 inherit;color:var(--text-primary,#fff)">Customer email (Gmail)</div>'+
+     '<div id="w_mailstate" style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:4px"></div>'+
+     '<input id="w_mailfrom" type="email" autocomplete="off" placeholder="shop Gmail address" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:8px">'+
+     '<input id="w_mailpass" type="password" autocomplete="off" placeholder="Gmail app password (16 letters)" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:6px">'+
+     '<button type="button" id="w_mailsave" style="margin-top:8px;min-height:40px;padding:0 16px;border-radius:12px;border:0;font:800 12px/1 inherit;cursor:pointer">Save</button>'+
+     '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:6px">The confirmation email goes to the customer when you confirm an order and set a delivery date. It is sent from this address. The app password stays on this phone.</div>'+
+   '</div>';
+}
+
 /* ---------- item 26: Website History inside the Website page ---------- */
 window.__anWHistory=function(){
   var list=[];
@@ -6198,14 +6210,6 @@ window.__anWHistory=function(){
       '<div style="font:900 12px/1 inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary,#aaa)">Website History</div>'+
       '<button type="button" id="w_hist_refresh" style="min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--border-subtle,#333);background:transparent;color:var(--text-secondary,#aaa);font:800 11px/1 inherit;cursor:pointer">Refresh</button></div>'+
     '<div style="font:400 12px/1.45 inherit;color:var(--text-muted,#8e929e);margin-top:6px">Orders that came in on the website. Tap one to confirm it, set the delivery days, then press Order delivered.</div>'+
-    '<div id="w_mailbox" style="margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111)">'+
-     '<div style="font:800 12px/1.2 inherit;color:var(--text-primary,#fff)">Customer email (Gmail)</div>'+
-     '<div id="w_mailstate" style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:4px"></div>'+
-     '<input id="w_mailfrom" type="email" autocomplete="off" placeholder="shop Gmail address" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:8px">'+
-     '<input id="w_mailpass" type="password" autocomplete="off" placeholder="Gmail app password (16 letters)" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:6px">'+
-     '<button type="button" id="w_mailsave" style="margin-top:8px;min-height:40px;padding:0 16px;border-radius:12px;border:0;font:800 12px/1 inherit;cursor:pointer">Save</button>'+
-     '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:6px">The confirmation email goes to the customer when you confirm an order and set a delivery date. It is sent from this address. The app password stays on this phone.</div>'+
-   '</div>'+
      '<input id="w_hsearch" type="text" autocomplete="off" placeholder="Search by customer name or phone" value="'+esc(window.__anHSearch||'')+'" style="width:100%;box-sizing:border-box;min-height:42px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit;margin-top:8px">'+
     (rows||'<div style="margin-top:12px;font:400 13px/1.5 inherit;color:var(--text-secondary,#aaa)">No website orders yet.</div>')+
   '</div>';
@@ -6245,6 +6249,17 @@ window.__anWAfter=function(host){
         var h=sub.previousElementSibling;
         if(h&&h.children.length===0&&h.textContent!==__lbl)h.textContent=__lbl;
         break;
+      }
+    }
+
+    /* the customer email card sits at the top of the Website tab, where he
+       lands first; it is the same card, moved here from History */
+    if(String(g.tab||'shop')==='shop'){
+      var wb=$('#w_body',host);
+      if(wb&&!document.getElementById('w_mailbox')){
+        var mc=document.createElement('div');
+        mc.innerHTML=mailCardHtml();
+        if(mc.firstElementChild)wb.insertBefore(mc.firstElementChild,wb.firstChild||null);
       }
     }
 
