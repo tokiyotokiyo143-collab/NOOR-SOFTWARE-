@@ -101,7 +101,7 @@ jobs:
               return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
           tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
           checks = {
-            'page-unchanged': hashlib.sha256(d).hexdigest() == '01c80f71c617b3c19671753c9305dcad06df96417be968d3bfc78a704778fc5c',
+            'page-unchanged': hashlib.sha256(d).hexdigest() == '47f35ad6f3195dba7473ab8a53ff5c083c928a8cf7a2829594ba6cec1a6757b2',
             'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t)
                           and ('Order delivered?' in t),
             'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
@@ -114,6 +114,14 @@ jobs:
             'order-watch-in-dex': b'OrderWatchService' in dex,
             'boot-receiver-in-dex': b'BootReceiver' in dex,
             'order-watch-bridge-in-dex': b'orderWatch' in dex,
+            'email-field-on-order': 'id="anOrderEmail"' in t,
+            'mail-settings-card': ('w_mailfrom' in t) and ('w_mailpass' in t) and ('w_mailsave' in t),
+            'mail-send-on-confirm': "__noorMailOrder(o)" in t,
+            'mail-bridge-in-dex': (b'sendMail' in dex) and (b'saveMail' in dex),
+            'smtp-in-dex': (b'smtp.gmail.com' in dex),
+            'website-bill': ("docType:(__web?'websiteBill':'invoice')" in t) and ("nextWebBillSeq" in t),
+            'website-bill-dates': ('Order date: ' in t) and ('Delivery date: ' in t),
+            'no-mark-word-on-delivery': ('mark it delivered' not in t),
             'whatsapp-jid-in-dex': (b's.whatsapp.net' in dex) and (b'jid' in dex),
             'no-number-message-in-dex': b'add the customer' in dex,
             'notification-permission': has('POST_NOTIFICATIONS'),
@@ -157,5 +165,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh release delete v152 --yes --cleanup-tag || true
           git push --delete origin refs/tags/v152 || true
           gh release create v152 NoorSoftware-v152.apk --title "Noor Software v152" --notes "v152: pressing Send on a bill or a website order opens that customer's own WhatsApp chat with the bill PDF already attached, so there is no contact to pick - one tap to send. If the bill has no usable customer number the app says so instead of opening WhatsApp. v151 keeps everything else: Order delivered wording with Yes/No, the bill made only on delivery, and the phone watching website orders while the app is closed."
