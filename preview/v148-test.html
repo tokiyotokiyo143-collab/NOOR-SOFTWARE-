@@ -3579,7 +3579,7 @@ function paint(){
   var body='';
   if(tab==='history'){
     body+=(window.__anWHistory?window.__anWHistory():'');
-  }else if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'){
+  }else if(tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'||tab==='offers'){
     body+=
       (tab==='cat'?card('Categories',
         '<div style="font:400 12px/1.4 inherit;color:var(--text-muted,#8e929e)">Categories come from your stock. Change the name or photo customers see without changing your stock.</div>'+websiteCategoryRows()):'')+
