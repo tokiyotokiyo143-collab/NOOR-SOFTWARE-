@@ -317,7 +317,86 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* v152: the shop's own Gmail address and app password, typed once in the app
+       and kept only on this phone. Never sent anywhere except Gmail at send time. */
+    private static final String MAIL_PREFS = "shop_mail";
+    private static final String K_FROM = "from";
+    private static final String K_PASS = "pass";
+
     private class Bridge {
+        @JavascriptInterface
+        public void saveMail(String from, String appPassword) {
+            try {
+                SharedPreferences p = getSharedPreferences(MAIL_PREFS, MODE_PRIVATE);
+                p.edit()
+                        .putString(K_FROM, from == null ? "" : from.trim())
+                        .putString(K_PASS, appPassword == null ? "" : appPassword.replace(" ", "").trim())
+                        .apply();
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** What is saved, without ever handing the password back to the page. */
+        @JavascriptInterface
+        public String mailStatus() {
+            try {
+                SharedPreferences p = getSharedPreferences(MAIL_PREFS, MODE_PRIVATE);
+                org.json.JSONObject j = new org.json.JSONObject();
+                j.put("from", p.getString(K_FROM, ""));
+                j.put("hasPassword", !p.getString(K_PASS, "").isEmpty());
+                return j.toString();
+            } catch (Exception e) {
+                return "{\"from\":\"\",\"hasPassword\":false}";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearMail() {
+            try {
+                getSharedPreferences(MAIL_PREFS, MODE_PRIVATE).edit().clear().apply();
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** Sends one email in the background and reports back to the page. */
+        @JavascriptInterface
+        public void sendMail(final String to, final String subject, final String body) {
+            try {
+                final SharedPreferences p = getSharedPreferences(MAIL_PREFS, MODE_PRIVATE);
+                final String from = p.getString(K_FROM, "");
+                final String pass = p.getString(K_PASS, "");
+                Thread t = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final SmtpMail.Result r = SmtpMail.send(from, pass, to, subject, body);
+                        final String payload;
+                        try {
+                            org.json.JSONObject j = new org.json.JSONObject();
+                            j.put("ok", r.ok);
+                            j.put("error", r.error);
+                            j.put("authFailed", r.authFailed);
+                            payload = j.toString();
+                        } catch (Exception e) {
+                            return;
+                        }
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    web.evaluateJavascript(
+                                            "window.__noorMailResult&&window.__noorMailResult(" + payload + ")", null);
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        });
+                    }
+                });
+                t.setDaemon(true);
+                t.start();
+            } catch (Exception ignored) {
+            }
+        }
+
         /**
          * v151: the page hands over the signed-in shop's own session so the phone can
          * keep watching for website orders after the app is closed. Only the shop
