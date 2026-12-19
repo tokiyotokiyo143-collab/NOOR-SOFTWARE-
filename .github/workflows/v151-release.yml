@@ -107,7 +107,7 @@ jobs:
             'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
             'no-mark-delivered': ('Mark delivered' not in t) and ('Mark Delivered' not in t)
                                  and ('Mark this order delivered' not in t),
-            'yes-no-box-buttons': ('id="anOrderAsk"' in t) and ('anAskYes' in t) and ('anAskNo' in t),
+            'yes-no-box-buttons': ("d.id='anOrderAsk'" in t) and ('id="anAskYes"' in t) and ('id="anAskNo"' in t),
             'bill-only-on-delivery': 'try{ bill(o,null,__chg) }catch(e){}' in t,
             'no-bill-on-confirm': 'no bill yet: the bill is made only when the order is delivered' in t,
             'order-watch-hook': 'AndroidBridge.orderWatch' in t,
