@@ -239,7 +239,21 @@ section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:l
   section[aria-label="All Shop Actions Grid"]>div.grid>button>div:last-child>div:last-child{display:none!important}
   section[aria-label="All Shop Actions Grid"]>div:first-child h2{font-size:11px!important}
 }
-</style></head>
+</style><style>
+/* v154: the Home screen keeps its phone layout at every width - on a tablet only the
+   size grows, nothing moves up or re-flows into extra columns. */
+@media (min-width:640px){
+  [aria-label="Highlighted Quick Actions"],
+  [aria-label="Glowing Business Highlights"],
+  [aria-label="Cash and Party Balances"]{
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  [aria-label="Cash and Party Balances"]{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+}
+</style>
+</head>
 <style id="an7cards">
 /* v-an7: Shop Day and Pending sit in the highlights grid as full cards, Shop Day first */
 section[aria-label="Glowing Business Highlights"]>#an5-day,
@@ -5334,11 +5348,15 @@ function bill(o,sheet,charge){
     status:'active', source:'website', websiteOrderId:o.id||'',
     notes:'Website order '+(o.id||'')+' \xB7 Order date: '+__dmy(new Date(Number(o.at)||Date.now()).toISOString())+(o.deliveryDate?(' \xB7 Delivery date: '+__dmy(o.deliveryDate)):'')
   };
-  var sub=0;
+  var sub=0, __short=[], __missing=[];
   (o.lines||[]).forEach(function(l){
     var it=(st.items||[]).filter(function(x){return x.id===l.itemId})[0]||
            (st.items||[]).filter(function(x){return !x.isService&&String(x.model||'').toLowerCase()===String(l.model||'').toLowerCase()&&String(x.color||'').toLowerCase()===String(l.color||'').toLowerCase()})[0];
     var qty=Math.max(1,Number(l.qty)||1), price=Number(l.price)||(it?Number(it.sellingPrice)||0:0), total=price*qty;
+    /* v154: tell him when the bill asks for more than the shelf holds, and when a line
+       is not in his stock at all (its cost would silently count as zero). */
+    if(!it){ __missing.push(String(l.model||'item')) }
+    else if(qty>(Number(it.pieces)||0)){ __short.push((it.model||'item')+' (asked '+qty+', have '+(Number(it.pieces)||0)+')') }
     sub+=total;
     inv.items.push({id:'pln_'+Math.random().toString(36).slice(2,10), itemId:it?it.id:'', name:[it?it.brand:'',it?it.model:l.model,it?it.color:l.color].filter(Boolean).join(' '),
       category:it?it.category:'', brand:it?it.brand:'', model:it?it.model:l.model, color:it?it.color:l.color, qty:qty,
@@ -5363,6 +5381,10 @@ function bill(o,sheet,charge){
   orders=orders.map(function(x){return x.id===o.id?Object.assign({},x,{inv:inv}):x});
   if(sheet)sheet.remove();
   try{ delete window.__anBilling[o.id] }catch(e){}
+  try{
+    if(__short.length&&window.__noorToast)window.__noorToast('Bill made, but stock was short: '+__short.join(', ')+'. Stock is now 0 for those.');
+    if(__missing.length&&window.__noorToast)window.__noorToast('Not in your stock: '+__missing.join(', ')+' - cost not counted for those.');
+  }catch(e){}
   if(window.__noorToast) window.__noorToast('Bill '+inv.invoiceNumber+' saved');
   return inv.grandTotal;
 }
@@ -6174,18 +6196,6 @@ async function ctx(){
   return {tok:t};
 }
 
-/* ---------- the customer email card, shown at the top of the Website tab ---------- */
-function mailCardHtml(){
-  return     '<div id="w_mailbox" style="margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111)">'+
-     '<div style="font:800 12px/1.2 inherit;color:var(--text-primary,#fff)">Customer email (Gmail)</div>'+
-     '<div id="w_mailstate" style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:4px"></div>'+
-     '<input id="w_mailfrom" type="email" autocomplete="off" placeholder="shop Gmail address" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:8px">'+
-     '<input id="w_mailpass" type="password" autocomplete="off" placeholder="Gmail app password (16 letters)" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:6px">'+
-     '<button type="button" id="w_mailsave" style="margin-top:8px;min-height:40px;padding:0 16px;border-radius:12px;border:0;font:800 12px/1 inherit;cursor:pointer">Save</button>'+
-     '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:6px">The confirmation email goes to the customer when you confirm an order and set a delivery date. It is sent from this address. The app password stays on this phone.</div>'+
-   '</div>';
-}
-
 /* ---------- item 26: Website History inside the Website page ---------- */
 window.__anWHistory=function(){
   var list=[];
@@ -6210,6 +6220,14 @@ window.__anWHistory=function(){
       '<div style="font:900 12px/1 inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary,#aaa)">Website History</div>'+
       '<button type="button" id="w_hist_refresh" style="min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--border-subtle,#333);background:transparent;color:var(--text-secondary,#aaa);font:800 11px/1 inherit;cursor:pointer">Refresh</button></div>'+
     '<div style="font:400 12px/1.45 inherit;color:var(--text-muted,#8e929e);margin-top:6px">Orders that came in on the website. Tap one to confirm it, set the delivery days, then press Order delivered.</div>'+
+    '<div id="w_mailbox" style="margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111)">'+
+     '<div style="font:800 12px/1.2 inherit;color:var(--text-primary,#fff)">Customer email (Gmail)</div>'+
+     '<div id="w_mailstate" style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:4px"></div>'+
+     '<input id="w_mailfrom" type="email" autocomplete="off" placeholder="shop Gmail address" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:8px">'+
+     '<input id="w_mailpass" type="password" autocomplete="off" placeholder="Gmail app password (16 letters)" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-app,#08080b);color:var(--text-primary,#fff);padding:8px;font:400 12px/1.2 inherit;margin-top:6px">'+
+     '<button type="button" id="w_mailsave" style="margin-top:8px;min-height:40px;padding:0 16px;border-radius:12px;border:0;font:800 12px/1 inherit;cursor:pointer">Save</button>'+
+     '<div style="font:400 11px/1.4 inherit;color:var(--text-muted,#8e929e);margin-top:6px">The confirmation email goes to the customer when you confirm an order and set a delivery date. It is sent from this address. The app password stays on this phone.</div>'+
+   '</div>'+
      '<input id="w_hsearch" type="text" autocomplete="off" placeholder="Search by customer name or phone" value="'+esc(window.__anHSearch||'')+'" style="width:100%;box-sizing:border-box;min-height:42px;border-radius:12px;border:1px solid var(--border-subtle,#333);background:var(--bg-input,#111);color:var(--text-primary,#fff);padding:10px;font:400 13px/1.2 inherit;margin-top:8px">'+
     (rows||'<div style="margin-top:12px;font:400 13px/1.5 inherit;color:var(--text-secondary,#aaa)">No website orders yet.</div>')+
   '</div>';
@@ -6249,17 +6267,6 @@ window.__anWAfter=function(host){
         var h=sub.previousElementSibling;
         if(h&&h.children.length===0&&h.textContent!==__lbl)h.textContent=__lbl;
         break;
-      }
-    }
-
-    /* the customer email card sits at the top of the Website tab, where he
-       lands first; it is the same card, moved here from History */
-    if(String(g.tab||'shop')==='shop'){
-      var wb=$('#w_body',host);
-      if(wb&&!document.getElementById('w_mailbox')){
-        var mc=document.createElement('div');
-        mc.innerHTML=mailCardHtml();
-        if(mc.firstElementChild)wb.insertBefore(mc.firstElementChild,wb.firstChild||null);
       }
     }
 
