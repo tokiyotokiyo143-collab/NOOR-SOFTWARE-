@@ -1,10 +1,13 @@
 package com.annoor.service;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
+import android.content.pm.PackageManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -56,6 +59,10 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
+
+        /* v151: watch the shop's website orders while the app is closed. */
+        askNotificationsOnce();
+        OrderWatchService.start(this);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int l, t, r, b;
@@ -287,7 +294,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void askNotificationsOnce() {
+        try {
+            if (Build.VERSION.SDK_INT < 33) return;
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) return;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4712);
+        } catch (Exception ignored) {
+        }
+    }
+
     private class Bridge {
+        /**
+         * v151: the page hands over the signed-in shop's own session so the phone can
+         * keep watching for website orders after the app is closed. Only the shop
+         * owner's own shop key and token are stored, in this app's private storage.
+         */
+        @JavascriptInterface
+        public void orderWatch(String shop, String refresh, String apiKey) {
+            try {
+                if (shop == null || shop.trim().isEmpty()) return;
+                if (refresh == null || refresh.trim().isEmpty()) return;
+                SharedPreferences p = getSharedPreferences(OrderWatchService.PREFS, MODE_PRIVATE);
+                p.edit()
+                        .putString(OrderWatchService.K_SHOP, shop.trim())
+                        .putString(OrderWatchService.K_REFRESH, refresh.trim())
+                        .putString(OrderWatchService.K_APIKEY,
+                                apiKey == null ? "" : apiKey.trim())
+                        .apply();
+                askNotificationsOnce();
+                OrderWatchService.start(MainActivity.this);
+            } catch (Exception ignored) {
+            }
+        }
+
         @JavascriptInterface
         public void save(String name, String mime, String base64) {
             saveBytes(name, mime, Base64.decode(base64, Base64.DEFAULT));
