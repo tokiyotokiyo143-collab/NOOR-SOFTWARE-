@@ -101,7 +101,7 @@ jobs:
               return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
           tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
           checks = {
-            'page-unchanged': hashlib.sha256(d).hexdigest() == '9a848f342edabc2f993cc5a28172d255dc8413aa86a4ffaaf784c6df2b48c030',
+            'page-unchanged': hashlib.sha256(d).hexdigest() == 'e22b03aa66eca4561ef88e10aae0adda1c596b2ee174f2b8143589cce6179bd6',
             'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t)
                           and ('Order delivered?' in t),
             'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
@@ -129,6 +129,9 @@ jobs:
             'sheet-redraw-after-delivery': ("setTimeout(function(){ try{ openOrder(o.id) }catch(e){} },700);" in t),
             'email-once': ('!o.mailSent&&!o.confirmationEmailSentAt' in t)
                           and ('confirmationEmailSentAt={timestampValue' in t),
+            'tablet-phone-layout': ('aria-label="Glowing Business Highlights"],' in t) or ('[aria-label="Highlighted Quick Actions"],' in t),
+            'short-stock-warning': ('stock was short' in t),
+            'missing-item-warning': ('cost not counted for those' in t),
             'whatsapp-jid-in-dex': (b's.whatsapp.net' in dex) and (b'jid' in dex),
             'no-number-message-in-dex': b'add the customer' in dex,
             'notification-permission': has('POST_NOTIFICATIONS'),
@@ -174,4 +177,4 @@ jobs:
         run: |
           gh release delete v154 --yes --cleanup-tag || true
           git push --delete origin refs/tags/v154 || true
-          gh release create v154 NoorSoftware-v154.apk --title "Noor Software v154" --notes "v154: the Customer email (Gmail) card moved from the Website History screen to the top of the Website tab, where the shop lands first. Same fields, same Save; nothing else changed."
+          gh release create v154 NoorSoftware-v154.apk --title "Noor Software v154" --notes "v154: on a tablet the Home screen keeps the phone layout at every width - the Sales row and the Today's Sales figures no longer re-flow into extra columns, only the size grows. Also: a website bill now tells him when the order asked for more pieces than the shelf holds, or when a line is not in his stock at all so its cost was not counted."
