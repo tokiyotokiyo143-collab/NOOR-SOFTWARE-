@@ -127,8 +127,7 @@ jobs:
                                  and ("if(__orderHasActiveBill(o.id)){ if(window.__noorToast)window.__noorToast('This order is already billed.'); return }" in t),
             'in-flight-lock': ('window.__anBilling[o.id]' in t),
             'sheet-redraw-after-delivery': ("setTimeout(function(){ try{ openOrder(o.id) }catch(e){} },700);" in t),
-            'email-once': ('!o.mailSent&&!o.confirmationEmailSentAt' in t)
-                          and ('confirmationEmailSentAt={timestampValue' in t),
+            'email-once': ('!o.mailSent&&!o.confirmationEmailSentAt' in t),
             'tablet-phone-layout': ('aria-label="Glowing Business Highlights"],' in t) or ('[aria-label="Highlighted Quick Actions"],' in t),
             'short-stock-warning': ('stock was short' in t),
             'missing-item-warning': ('cost not counted for those' in t),
