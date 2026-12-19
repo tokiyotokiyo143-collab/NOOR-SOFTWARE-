@@ -5498,12 +5498,16 @@ async function setOrderStatus(o,status,days,sheet,delivery,dateStr){
     var lm=__statusOnly?'updateMask.fieldPaths=status':'updateMask.fieldPaths=status&updateMask.fieldPaths=itemTotal&updateMask.fieldPaths=deliveryCharge&updateMask.fieldPaths=total';
     if(days){ lf.deliveryDate={stringValue:fields.deliveryDate.stringValue}; lm+='&updateMask.fieldPaths=deliveryDate' }
     /* the track screen shows this total: the checkout item total plus the delivery charge he typed */
-    await fetch(BASE+'publicShops/'+shopKey+'/orderLookup/'+o.id+'?'+lm,{
+    var __lk=await fetch(BASE+'publicShops/'+shopKey+'/orderLookup/'+o.id+'?'+lm,{
       method:'PATCH',
       headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
       body:JSON.stringify({fields:lf})
     });
-  }catch(e){}
+    /* v155: never let this fail quietly - the customer's tracking page would keep the old total */
+    if(!__lk||!__lk.ok){ if(window.__noorToast)window.__noorToast('Order saved, but the customer tracking page did not update. Open the order and confirm again.') }
+  }catch(e){
+    if(window.__noorToast)window.__noorToast('Order saved, but the customer tracking page did not update. Open the order and confirm again.');
+  }
   /* cancelling an order must put the stock back exactly once: cancel the bill it created, which restores its quantities */
   if(status==='cancelled'){ try{ __cancelLinkedBillForOrder(o.id, o.inv&&o.inv.id, o.siteCode||orderCode(o)) }catch(e){} }
   o.status=status;
