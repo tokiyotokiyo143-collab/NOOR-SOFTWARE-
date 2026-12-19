@@ -5289,6 +5289,14 @@ function openOrder(id){
   });
 }
 
+function __dmy(iso){
+  try{
+    var p=String(iso||'').slice(0,10).split('-');
+    if(p.length!==3)return String(iso||'');
+    var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return p[2]+' '+m[Number(p[1])-1]+' '+p[0];
+  }catch(e){ return String(iso||'') }
+}
 function __orderHasActiveBill(orderId){
   try{
     var st=state(); if(!st)return false;
@@ -5316,7 +5324,7 @@ function bill(o,sheet,charge){
   var inv={
     id:'inv_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
     docType:(__web?'websiteBill':'invoice'), invoiceNumber:prefix+String(seq).padStart(4,'0'),
-    deviceNote:(__web?('Order date: '+(function(){try{return ht(new Date(Number(o.at)||Date.now()).toISOString().slice(0,10))}catch(e){return ''}})()+(o.deliveryDate?(' \xB7 Delivery date: '+(function(){try{return ht(o.deliveryDate)}catch(e){return o.deliveryDate}})()):'')):''),
+    deviceNote:(__web?('Order date: '+__dmy(new Date(Number(o.at)||Date.now()).toISOString())+(o.deliveryDate?(' \xB7 Delivery date: '+__dmy(o.deliveryDate)):'')):''),
     orderDate:(function(){try{var a=Number(o.at)||0;return a?new Date(a).toISOString().slice(0,10):now.slice(0,10)}catch(e){return now.slice(0,10)}})(),
     deliveryDate:String(o.deliveryDate||''), customerEmail:String(o.email||o.customerEmail||''),
     date:now.slice(0,10), createdAt:now, updatedAt:now,
@@ -5324,7 +5332,7 @@ function bill(o,sheet,charge){
     billType:'invoice', items:[], subtotal:0, discountType:'amount', discountValue:0, discountAmount:0,
     gstRatePercent:0, gstAmount:0, grandTotal:0, paymentMode:'Cash', amountPaid:0, balanceDue:0,
     status:'active', source:'website', websiteOrderId:o.id||'',
-    notes:'Website order '+(o.id||'')+' \xB7 Order date: '+(function(){try{return ht(new Date(Number(o.at)||Date.now()).toISOString().slice(0,10))}catch(e){return ''}})()+(o.deliveryDate?(' \xB7 Delivery date: '+(function(){try{return ht(o.deliveryDate)}catch(e){return o.deliveryDate}})()):'')
+    notes:'Website order '+(o.id||'')+' \xB7 Order date: '+__dmy(new Date(Number(o.at)||Date.now()).toISOString())+(o.deliveryDate?(' \xB7 Delivery date: '+__dmy(o.deliveryDate)):'')
   };
   var sub=0;
   (o.lines||[]).forEach(function(l){
