@@ -29,3 +29,5 @@ jobs:
           AL: ${{ secrets.KEY_ALIAS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash v163-release.sh
+
+# rerun after the build script fix
