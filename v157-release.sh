@@ -75,7 +75,7 @@ checks = {
             'v157-photo-state-fallback': 'n.photos=list.map(function(x){return x.photo});' in t,
   'v156-search-enter-commit': "box.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Enter'){ ev.preventDefault(); apply(); try{box.blur()}catch(e){} } });" in t,
   'v156-search-blur-commit': "box.addEventListener('blur',function(){ apply() });" in t,
-  'v156-row-tap-pointerup': ("el.addEventListener('click',__openRow);" in t) and ("el.addEventListener('pointerup',__openRow);" in t),
+  'v157-row-tap-single': ("el.addEventListener('click',__openRow);" in t) and ("el.addEventListener('pointerup',__openRow);" not in t),
   'v156-row-tap-dedup': 'if(__now-__lastOpen<500)return;' in t,
   'v156-photo-seed': '__base0=__anWPhotos(__it0)||[]' in t,
   'v156-photo-limit-toast': 'Five photos is the limit for one item.' in t,
