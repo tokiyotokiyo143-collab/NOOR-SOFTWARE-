@@ -31,7 +31,7 @@ ASSET_SHA=$(sha256sum app/src/main/assets/index.html | awk '{print $1}')
 [ "$ASSET_SHA" = "$PAGE_SHA" ] || { echo "asset copy does not match the page"; exit 1; }
 echo "asset-sha256 $ASSET_SHA"
 
-cp MainActivity-v159.java app/src/main/java/com/annoor/service/MainActivity.java
+cp MainActivity-v158.java app/src/main/java/com/annoor/service/MainActivity.java
 grep -q 'LOAD_NO_CACHE' app/src/main/java/com/annoor/service/MainActivity.java
 
 gradle assembleDebug --no-daemon --stacktrace -PappVersionCode="$VCODE"
