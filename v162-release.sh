@@ -206,15 +206,9 @@ print('APK OK')
 PY
 
 echo "versionCode check"
-python3 - <<'PY'
-import os, zipfile, struct
-VCODE = int(os.environ['VCODE'])
-# AndroidManifest.xml inside the APK is binary; read the versionCode from the source tree instead
-import re
-g = open('app/build.gradle.kts').read()
-print('gradle passes versionCode through -PappVersionCode:', 'appVersionCode' in g)
-print('expected versionCode', VCODE)
-PY
+BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+"$BT/aapt" dump badging "$APK" | grep -o "versionCode='[0-9]*'" | head -1 | tee /tmp/vcode.txt
+grep -q "versionCode='$VCODE'" /tmp/vcode.txt && echo "VERSIONCODE OK" || (echo "VERSIONCODE MISMATCH: expected $VCODE"; exit 1)
 
 ls -l "$APK"
 sha256sum "$APK"
