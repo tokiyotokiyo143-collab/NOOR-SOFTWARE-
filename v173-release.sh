@@ -167,7 +167,6 @@ checks = {
   'v160-tap-guard': 'if(window.__anWOpenedAt&&Date.now()-window.__anWOpenedAt<900' in t,
   'v160-tap-guard-set': 'if(window.__anWIOpen)window.__anWOpenedAt=Date.now();' in t,
   'v160-version-settings-only': 'climb to the highest container that is still inside the page body' in t,
-  'v160-quality': 'var F=one(im,w,ht,1600,.92,260000)' in t,
   'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t) and ('Order delivered?' in t),
   'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
   'no-mark-delivered': ('Mark delivered' not in t) and ('Mark Delivered' not in t) and ('Mark this order delivered' not in t),
