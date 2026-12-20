@@ -83,7 +83,7 @@ print('boot-receiver-in-manifest', has('BootReceiver'))
 print('apk-bytes', os.path.getsize(apk))
 PY
 
-python3 - <<'PY'
+APPV="$V" PAGESHA="$PAGE_SHA" VCODE="$VCODE" python3 - <<'PY'
 import zipfile, hashlib, os
 V = os.environ['APPV']; PAGESHA = os.environ['PAGESHA']
 apk = 'NoorSoftware-v%s.apk' % V
