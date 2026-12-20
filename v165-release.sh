@@ -104,7 +104,9 @@ checks = {
   'v165-photo-budget': ("while(du.length>cap&&q>0.4&&n<12)" in t),
   'v165-photo-doc-budget': ("__anWebPhoto(s1,149300-(t1.length||0))" in t),
   'v165-item-doc-carries-photos': ("doc.photos={arrayValue:{values:web.map(function(w){return {stringValue:w.photo}})}};" in t),
-  'v165-catalogue-shrinks': ("JSON.stringify(__f).length>900000" in t),
+  'v165-one-item-writer': ("this publish no longer writes per-item documents at all" in t)
+                          and ("body:JSON.stringify({fields:changed[m].fields})" not in t),
+  'v165-full-item-fields': ("codEligible:fieldOf(!!(D&&D.codEnabled!==false&&D.cod&&D.cod[it.id]===true))" in t),
   'v161-web-photo-copy': ('function __anWebPhoto(dataUrl,maxChars)' in t),
   'v161-no-silent-skip': 'if(src.length>150000)continue;' not in t,
   'v161-picker-watchdog': ('},60000);' in t) and ('__answer([])' in t),
