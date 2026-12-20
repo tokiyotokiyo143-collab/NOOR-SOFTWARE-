@@ -31,7 +31,7 @@ ASSET_SHA=$(sha256sum app/src/main/assets/index.html | awk '{print $1}')
 [ "$ASSET_SHA" = "$PAGE_SHA" ] || { echo "asset copy does not match the page"; exit 1; }
 echo "asset-sha256 $ASSET_SHA"
 
-cp MainActivity-v174.java app/src/main/java/com/annoor/service/MainActivity.java
+cp MainActivity-v175.java app/src/main/java/com/annoor/service/MainActivity.java
 grep -q 'LOAD_NO_CACHE' app/src/main/java/com/annoor/service/MainActivity.java
 # v175: the WebView must be able to read the photos the phone's picker returns
 grep -q 'setAllowContentAccess(true)' app/src/main/java/com/annoor/service/MainActivity.java || { echo 'content access is still off - the picker cannot read photos'; exit 1; }
@@ -113,7 +113,7 @@ checks = {
   'v175-save-enabled-after-load': ("if(host&&host.firstElementChild){if(tab==='shop')grab();paint();refreshList()}" in t),
   'v175-media-permission': ('android.permission.READ_MEDIA_IMAGES' in io.open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()) and ('maxSdkVersion="32"' in io.open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()),
   'v175-dump-removed': ('tools:node="remove"' in io.open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()),
-  'v175-asks-at-pick': ("requestPermissions(new String[]{perm}, REQ_MEDIA)" in io.open('MainActivity-v175.java',encoding='utf-8').read()),
+  'v175-asks-media': ("askMediaOnce()" in io.open('MainActivity-v175.java',encoding='utf-8').read()),
   'v175-del-add-clears': ("window.__anPhDelSet(id,false)" in t),
   'v175-no-empty-catalogue': ("if(!want.size&&prevById.size)return false;" in t),
   'v175-pick-msg': ("window.__anPickMsg=__msg" in t) and ("phone returned '" in t),
