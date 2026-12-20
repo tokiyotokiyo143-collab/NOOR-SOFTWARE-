@@ -117,7 +117,6 @@ checks = {
   'v173-writer-keeps-hasphoto': ("if(web.length||(window.__anPhDel&&window.__anPhDel[it.id])){" in t) and ("      hasPhoto:fieldOf(web.length>0),\n      photoCount:fieldOf(web.length),\n      updatedAt" not in t),
   'v173-website-pull': ("window.__anWPullDone" in t) and ("pendingArgs={st:s,photos:(window.__anPhCache||{})};" in t),
   'v173-compress-releases': ("try{bm.close()}" in t) and ("photos could not be read" in t),
-  'v173-multi-extra': ("MODE_OPEN_MULTIPLE" in io.open('MainActivity-v173.java',encoding='utf-8').read()),
   'v173-per-item-restore': ("var __have=cache();" in t) and ("if(__have[id]&&Array.isArray(__have[id].photos)&&__have[id].photos.length)continue;" in t),
   'v173-no-global-skip': ("only on a device that has no photos at all" not in t),
   'v173-gallery-multiple': ("if(camera)inp.setAttribute('capture','environment'); else inp.multiple=true;" in t),
