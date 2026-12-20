@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# v175: a pinned copy of MainActivity must never sit in the source folder. javac
+# compiles every .java there, and a public class in a differently named file is a
+# compile error that fails the whole build.
+rm -f app/src/main/java/com/annoor/service/MainActivity-v*.java
+
 # ---------------------------------------------------------------
 # One place decides the version: the page file itself.
 #   v<VER>-page.html carries `var VER='<VER>'` and nothing else here
