@@ -2,7 +2,7 @@
 set -euo pipefail
 
 test -f v159-page.html || (echo "page source v159-page.html missing"; exit 1)
-echo "0d73a1ad54b854ae43864368a83fa54fbfbd3801c1bb4cd055b349580caccda6  v159-page.html" | sha256sum -c -
+echo "1b43efb9e5e493a94fa29d2a59ec78ad8ebd797b81970b14acb170c92402bbb2  v159-page.html" | sha256sum -c -
 cp v159-page.html app/src/main/assets/index.html
 sha256sum app/src/main/assets/index.html
 
