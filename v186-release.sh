@@ -166,7 +166,7 @@ checks = {
   'v157-photo-empty-message': 'The photo came back empty. Please try again.' in t,
   'v182-photo-toast': ("'Added '+__ok.length+' of '" in t),
   'v160-publisher-accepts-objects': "(u&&(u.photo||u.src||u.dataUrl))||''" in t,
-  'v160-store-clean-strings': "n.photos=list.map(function(x){return (typeof x==='string')?x:((x&&(x.photo||x.src))||'')})" in t,
+  'v186-no-photos-in-state': ("n.photos=list.map(" not in t) and ("delete n.photo;delete n.photos;delete n.photoThumb;" in t),
   'v156-search-enter-commit': "box.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Enter'){ ev.preventDefault(); apply(); try{box.blur()}catch(e){} } });" in t,
   'v156-search-blur-commit': "box.addEventListener('blur',function(){ apply() });" in t,
   'v160-tap-click-fallback': ("el.addEventListener('click',function(ev){ if(Date.now()-__tapped<800)return; __openRow(ev) });" in t),
