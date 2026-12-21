@@ -1,0 +1,53 @@
+name: Publish Noor v182 APK
+
+on:
+  push:
+    paths:
+      - '.github/workflows/v182-wf.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Build, check and publish
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+          AL: ${{ secrets.KEY_ALIAS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash v182-release.sh
+
+# re-run after the stale checks were removed
+
+# v182 run 3
+
+# v182 run 4
+
+# v182 run 5
+
+# v182 run 2
+
+# v182 run 2
+
+# v182 run 3
+
+# v182 run 4
+
+# v182 run 5
+
+# v182 run 2
+
+# v182 run 1
