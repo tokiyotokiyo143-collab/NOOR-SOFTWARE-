@@ -1,0 +1,35 @@
+name: Publish Noor v205 APK
+
+on:
+  push:
+    paths:
+      - '.github/workflows/v205wf.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Build, check and publish
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+          AL: ${{ secrets.KEY_ALIAS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash v205-release.sh
+
+# v205 run 1 - the seven fixes
+
+# v205 run 1 - strip hidden inside the photo card
