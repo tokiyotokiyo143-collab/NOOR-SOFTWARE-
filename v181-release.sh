@@ -103,7 +103,7 @@ def has(needle):
     return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
 tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
 checks = {
-  'v177-version-line': ("var VER='%s'" % V) in t,
+  'v177-version-line': ("var VER='177'") in t,
   'page-unchanged': hashlib.sha256(d).hexdigest() == PAGESHA,
   'v177-tile-redraw-from-live-item': ("var base=__anWPhotos(__anWLiveItem(id));" in t),
   'v177-set-photos-helper': ('window.__anWSetPhotos=function(id,list){' in t),
@@ -262,4 +262,4 @@ gh release delete "v$V" --yes --cleanup-tag || true
 gh release delete v158 --yes --cleanup-tag || true
 gh release delete v157 --yes --cleanup-tag || true
 git push --delete origin "refs/tags/v$V" || true
-gh release create "v$V" "$APK" --title "Noor Software v$V" --notes "v$V: one writer for an item. The older catalogue publish no longer overwrites the product document two seconds after a save, so the title, the visibility, the photo count and the photos stay."
+gh release create "v$V" "$APK" --title "Noor Software v$V" --notes "v$V rollback: the exact v177 app (the last build that did not crash), with only the versionCode raised to $VCODE so Android installs it straight over v180 and keeps the data on the phone. No other change."
