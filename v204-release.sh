@@ -414,6 +414,8 @@ checks.update({
   'v204-bill-no-address-at-top': ("I=window.an5Hdr(g,{address:'',instagram:''},y,I,C,A1);" in t),
   'v204-bill-shop-line-once': ('(e.address||e.phone)&&(g.fillStyle="#64748B"' in t),
   'v204-bill-name-wraps': ('let u=t.items.map(et=>{let Lt=A1(l,String(et.name||"Item"),470),' in t),
+  'v204-cancel-on-row': ("ensureCancel(strip,b);" in t) and ("card.setAttribute('data-ancancel','1');" in t),
+  'v204-mrp-field': ('data-wmrp=' in t) and ("{mrp:n,updatedAt:new Date().toISOString()}" in t),
   'v204-keeps-v203-speed': (".slice(0,(window.__anWPage||60)).map(function(x){" in t) and ('<img loading="lazy" decoding="async"' in t),
 })
 for k, v in checks.items():
