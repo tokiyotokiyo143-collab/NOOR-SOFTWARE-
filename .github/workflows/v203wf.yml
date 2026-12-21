@@ -31,3 +31,5 @@ jobs:
         run: bash v203-release.sh
 
 # v197 run 1 - company chips, the list stays put, the photo card
+
+# run 2 - the page parts landed after the first run
