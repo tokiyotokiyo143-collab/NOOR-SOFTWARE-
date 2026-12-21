@@ -5574,20 +5574,32 @@ async function push(st,photos){
     var oldItems=((previous.items||{}).arrayValue||{}).values||[];
     var prevById=new Map();
     oldItems.forEach(function(d){var f=(d.mapValue||{}).fields||{}, id=(f.id||{}).stringValue;if(id)prevById.set(publicItemId(id),f)});
-    var shopBody=buildShop(st,photos);
     var hideIds=new Set(Object.keys(w.hiddenItems||{}).filter(function(id){return w.hiddenItems[id]===true}).map(publicItemId));
     prevById.forEach(function(f,id){ if(websiteHidden({id:id,category:(f.category||{}).stringValue},w))hideIds.add(id) });
     st.items.forEach(function(it){if(it&&websiteHidden(it,w))hideIds.add(publicItemId(it.id))});
     if(st.items.length===0&&oldItems.length&&hideIds.size)throw Error('Stock has not loaded');
     /* Never replace a published photo with an empty local one: carry it forward from
        the copy the site already holds, instead of reading every item one by one. */
-    var __pmapEmpty=!(photos&&Object.keys(photos).length);
-    if(__pmapEmpty){
-      items.forEach(function(it){
-        var pf=prevById.get(publicItemId(it.id)); if(!pf)return;
-        ['photo','photoThumb','photos'].forEach(function(k){ if(!it.fields[k]&&pf[k]) it.fields[k]=pf[k] });
-      });
-    }
+    /* v184: carry the published pictures forward PER PRODUCT, always. This used to run
+       only when the app's photo map was completely empty, so one product that had
+       pictures switched the carry-forward off for every other product - the whole
+       catalogue was then published marked as having no picture. Now each product keeps
+       what the site already holds unless this phone has its own copy, and a product
+       whose last photo he deleted on purpose is left alone. */
+    items.forEach(function(it){
+      try{ if(window.__anPhDel&&window.__anPhDel[String(it.id)])return }catch(e){}
+      var pf=prevById.get(publicItemId(it.id)); if(!pf)return;
+      var got=false;
+      ['photo','photoThumb','photos'].forEach(function(k){ if(!it.fields[k]&&pf[k]){ it.fields[k]=pf[k]; got=true } });
+      if(got&&it.fields.photos&&it.fields.photos.arrayValue&&it.fields.photos.arrayValue.values){
+        try{
+          photos[String(it.id)]=it.fields.photos.arrayValue.values.map(function(v){return v.stringValue}).filter(Boolean);
+        }catch(e){}
+      }
+    });
+    /* the catalogue index is built after the carry-forward, or its hasPhoto/photoCount
+       would be computed from the empty local copy and published wrong again */
+    var shopBody=buildShop(st,photos);
     /* Delete only what is gone or hidden on the site. */
     var __del=[];
     prevById.forEach(function(f,id){ if(!want.has(id))__del.push(id) });
@@ -7204,7 +7216,16 @@ async function writeItemDocs(){
     window.__anWLastDoc=window.__anWLastDoc||{};
     if(window.__anWLastDoc[it.id]===body)continue;
     try{
-      var r=await fetch(BASE+'publicShops/'+KEY+'/items/'+encodeURIComponent(it.id),{method:'PATCH',headers:H,body:body});
+      /* v184: a PATCH without a mask REPLACES the whole document. When this phone has
+         not loaded the product's pictures, that replace is what deleted them: the
+         document went up without a photos field and the stored pictures were gone.
+         When there are no pictures to send and he did not delete them on purpose, only
+         the fields this app actually knows are sent, so the pictures stay. */
+      var url=BASE+'publicShops/'+KEY+'/items/'+encodeURIComponent(it.id);
+      if(!web.length&&!(window.__anPhDel&&window.__anPhDel[it.id])){
+        url+='?'+Object.keys(doc).map(function(k){return 'updateMask.fieldPaths='+encodeURIComponent(k)}).join('&');
+      }
+      var r=await fetch(url,{method:'PATCH',headers:H,body:body});
       if(r.ok){ok++;window.__anWLastDoc[it.id]=body}else fail++;
     }catch(e){fail++}
   }

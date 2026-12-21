@@ -263,6 +263,9 @@ checks = {
   'v184-decode-at-target': ("opt.resizeWidth=Math.max(1,Math.round(sz.w*k));" in t),
   'v184-one-encode-per-frame': ("setTimeout(function(){\n      var T=null;" in t),
   'v184-enc-takes-done': ("function enc(im,w,ht,release,done){" in t),
+  'v184-carry-per-product': ("carry the published pictures forward PER PRODUCT" in t),
+  'v184-no-global-photo-gate': ("var __pmapEmpty=" not in t),
+  'v184-mask-on-empty-photos': ("updateMask.fieldPaths='+encodeURIComponent(k)" in t),
 }
 for k, v in checks.items():
     print(k, v)
