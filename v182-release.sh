@@ -161,7 +161,7 @@ checks = {
   'v160-tap-opens-on-pointerup': ("el.addEventListener('pointerup',function(ev){" in t) and ('if(dx>14||dy>14)return;' in t),
   'v157-version-line': ("d.id='anAppVer'" in t) and ("'App version '+VER" in t),
   'v157-photo-empty-message': 'The photo came back empty. Please try again.' in t,
-  'v157-photo-added-toast': "'Photo added'" in t,
+  'v182-photo-toast': "' photos added'" in t,
   'v160-publisher-accepts-objects': "(u&&(u.photo||u.src||u.dataUrl))||''" in t,
   'v160-store-clean-strings': "n.photos=list.map(function(x){return (typeof x==='string')?x:((x&&(x.photo||x.src))||'')})" in t,
   'v156-search-enter-commit': "box.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Enter'){ ev.preventDefault(); apply(); try{box.blur()}catch(e){} } });" in t,
