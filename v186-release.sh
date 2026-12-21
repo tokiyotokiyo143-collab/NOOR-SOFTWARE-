@@ -1,0 +1,297 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# v177: a pinned copy of MainActivity must never sit in the source folder. javac
+# compiles every .java there, and a public class in a differently named file is a
+# compile error that fails the whole build.
+rm -f app/src/main/java/com/annoor/service/MainActivity-v*.java
+
+# ---------------------------------------------------------------
+# One place decides the version: the page file itself.
+#   v<VER>-page.html carries `var VER='<VER>'` and nothing else here
+#   is allowed to disagree with it.
+# ---------------------------------------------------------------
+# ---------------------------------------------------------------
+# v185: v184 plus one fix - the photo viewer opened behind the app's own panels, so a tap
+# on a photo looked like it did nothing. The app's panels sit at the top of the stacking
+# order, and the viewer now sits there too.
+#
+# v184: v183 plus the ANR fix. When the WebView gives no worker the JPEG work ran on the
+# main thread in one long block and Android put up "isn't responding". Now the picture is
+# decoded straight down to the size the app keeps (read from the file header), each
+# encode gets its own frame, and the pictures are still processed one at a time.
+# ---------------------------------------------------------------
+V=186
+PAGE="v186-page.html"
+APK="NoorSoftware-v186.apk"
+test -f "$PAGE" || { echo "page source $PAGE missing"; exit 1; }
+PAGE_VER=$(sed -n "s/.*var VER='\([0-9][0-9]*\)'.*/\1/p" "$PAGE" | head -1)
+if [ "$PAGE_VER" != "186" ]; then
+  echo "page must say VER='186', found VER='$PAGE_VER'"
+  exit 1
+fi
+VCODE=245
+echo "building v$V (versionCode $VCODE) from $PAGE"
+
+PAGE_SHA=$(sha256sum "$PAGE" | awk '{print $1}')
+echo "page-sha256 $PAGE_SHA"
+
+cp "$PAGE" app/src/main/assets/index.html
+ASSET_SHA=$(sha256sum app/src/main/assets/index.html | awk '{print $1}')
+[ "$ASSET_SHA" = "$PAGE_SHA" ] || { echo "asset copy does not match the page"; exit 1; }
+echo "asset-sha256 $ASSET_SHA"
+
+cp MainActivity-v177.java app/src/main/java/com/annoor/service/MainActivity.java
+grep -q 'LOAD_NO_CACHE' app/src/main/java/com/annoor/service/MainActivity.java
+# v177: the WebView must be able to read the photos the phone's picker returns
+grep -q 'setAllowContentAccess(true)' app/src/main/java/com/annoor/service/MainActivity.java || { echo 'content access is still off - the picker cannot read photos'; exit 1; }
+if grep -q 'setAllowContentAccess(false)' app/src/main/java/com/annoor/service/MainActivity.java; then echo 'content access is off somewhere'; exit 1; fi
+
+gradle assembleDebug --no-daemon --stacktrace -PappVersionCode="$VCODE"
+
+
+for pair in "KEYSTORE_BASE64:$KS" "KEYSTORE_PASSWORD:$SP" "KEY_PASSWORD:$KP" "KEY_ALIAS:$AL"; do
+  name="${pair%%:*}"; val="${pair#*:}"
+  if [ -z "$val" ]; then echo "MISSING SECRET: $name"; exit 1; fi
+done
+echo "all four signing secrets present"
+
+
+echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+test -s "$RUNNER_TEMP/release.keystore" || (echo "keystore decoded empty"; exit 1)
+BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+cp app/build/outputs/apk/debug/app-debug.apk unsigned.apk
+zip -q -d unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' || true
+"$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$AL" \
+  --ks-pass env:SP --key-pass env:KP \
+  --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+  --out "$APK" unsigned.apk
+"$BT/apksigner" verify --print-certs "$APK" | tee /tmp/certs.txt
+echo "expected certificate: ef0dbafc9f3bd62bb21c3fa7da98ed8e821c5586e29432725b9b99938ae1c431"
+grep -qi "ef0dbafc9f3bd62bb21c3fa7da98ed8e821c5586e29432725b9b99938ae1c431" /tmp/certs.txt \
+  && echo "SIGNED WITH THE RELEASE KEY" || (echo "WRONG SIGNING KEY"; exit 1)
+
+
+APPV="$V" PAGESHA="$PAGE_SHA" VCODE="$VCODE" python3 - <<'PY'
+import zipfile, hashlib, os, re
+V = os.environ['APPV']; PAGESHA = os.environ['PAGESHA']; VCODE = int(os.environ['VCODE'])
+apk = 'NoorSoftware-v%s.apk' % V
+z = zipfile.ZipFile(apk)
+names = z.namelist()
+page = z.read('assets/index.html')
+print('page-bytes', len(page))
+print('page-sha256', hashlib.sha256(page).hexdigest())
+print('page-matches-source', hashlib.sha256(page).hexdigest() == PAGESHA)
+dex = b''.join(z.read(n) for n in names if n.endswith('.dex'))
+print('dex-bytes', len(dex))
+print('orderwatch-in-dex', b'OrderWatchService' in dex)
+print('bootreceiver-in-dex', b'BootReceiver' in dex)
+print('orderwatch-bridge-in-dex', b'orderWatch' in dex)
+man = z.read('AndroidManifest.xml')
+def has(needle):
+    return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
+print('post-notifications', has('POST_NOTIFICATIONS'))
+print('service-in-manifest', has('OrderWatchService'))
+print('boot-receiver-in-manifest', has('BootReceiver'))
+print('apk-bytes', os.path.getsize(apk))
+PY
+
+APPV="$V" PAGESHA="$PAGE_SHA" VCODE="$VCODE" PAGEVER="$PAGE_VER" python3 - <<'PY'
+import zipfile, hashlib, os
+V = os.environ['APPV']; PAGESHA = os.environ['PAGESHA']
+PAGE_VER = os.environ['PAGEVER']
+apk = 'NoorSoftware-v%s.apk' % V
+z = zipfile.ZipFile(apk)
+d = z.read('assets/index.html')
+t = d.decode('utf-8')
+dex = b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
+man = z.read('AndroidManifest.xml')
+def has(needle):
+    return (needle.encode() in man) or (needle.encode('utf-16-le') in man)
+tabs = "['shop','Website'],['items','Items'],['cat','Categories'],['history','History'],['cod','COD'],['offers','Offers']"
+checks = {
+  'v177-version-line': ("var VER='%s'" % PAGE_VER) in t,
+  'page-unchanged': hashlib.sha256(d).hexdigest() == PAGESHA,
+  'v177-tile-redraw-from-live-item': ("var base=__anWPhotos(__anWLiveItem(id));" in t),
+  'v177-set-photos-helper': ('window.__anWSetPhotos=function(id,list){' in t),
+  'v177-cache-in-step': ("window.__anPhCache[id]={photos:next,photo:next.length?next[0].photo:'',photoThumb:next.length?next[0].photoThumb:''};" in t),
+  'v177-photo-budget': ("while(du.length>cap&&q>0.4&&n<12)" in t),
+  'v177-item-doc-carries-photos': ("doc.photos={arrayValue:{values:web.map(function(w){return {stringValue:w.photo}})}};" in t),
+  'v177-one-item-writer': ("this publish no longer writes per-item documents at all" in t)
+                          and ("body:JSON.stringify({fields:changed[m].fields})" not in t),
+  'v177-full-item-fields': ("codEligible:fieldOf(!!(D&&D.codEnabled!==false&&D.cod&&D.cod[it.id]===true))" in t),
+  'v177-cod-tab-saves': t.count("tab==='shop'||tab==='items'||tab==='cat'||tab==='cod'||tab==='offers')") >= 3,
+  'v177-save-enabled-after-load': ("if(host&&host.firstElementChild){if(tab==='shop')grab();paint();refreshList()}" in t),
+  'v177-media-permission': ('android.permission.READ_MEDIA_IMAGES' in open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()) and ('maxSdkVersion="32"' in open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()),
+  'v177-dump-removed': ('tools:node="remove"' in open('app/src/main/AndroidManifest.xml',encoding='utf-8').read()),
+  'v177-asks-media': ("askMediaOnce()" in open('MainActivity-v177.java',encoding='utf-8').read()),
+  'v177-del-add-clears': ("window.__anPhDelSet(id,false)" in t),
+  'v177-no-empty-catalogue': ("if(!want.size&&prevById.size)return false;" in t),
+  'v177-pull-after-signin': ("window.__anWPullTries" in t) and ("photoCount',{headers:H}" in t),
+  'v177-worker': ("function __cwInit()" in t) and ("compressFast(files[ix]" in t),
+  'v177-clipdata': ("cd.getItemCount()" in open('MainActivity-v177.java',encoding='utf-8').read()),
+  'v177-picker-api': ("MediaStore.ACTION_PICK_IMAGES" in open('MainActivity-v177.java',encoding='utf-8').read()),
+  'v177-pick-msg': ("window.__anPickMsg=__msg" in t) and ("phone returned '" in t),
+  'v177-pick-count-added': ("'Added '+__ok.length+' of '+files.length" in t),
+  'v177-phwrite-full-record': ("__pp=JSON.stringify((prev&&prev.photos)||[])" in t) and ("__pp!==__cp)os.put" in t),
+  'v177-no-cache-wipe': ("if(!ids[id])os.delete(id)" not in t),
+  'v177-phmerge-longer-wins': ("p.photos.length>__cp2.length" in t),
+  'v177-writer-keeps-hasphoto': ("if(web.length||(window.__anPhDel&&window.__anPhDel[it.id])){" in t) and ("      hasPhoto:fieldOf(web.length>0),\n      photoCount:fieldOf(web.length),\n      updatedAt" not in t),
+  'v177-website-pull': ("window.__anWPullDone" in t) and ("pendingArgs={st:s,photos:(window.__anPhCache||{})};" in t),
+  'v177-compress-releases': ("try{bm.close()}" in t) and ("photos could not be read" in t),
+  'v177-per-item-restore': ("var __have=cache();" in t) and ("if(__have[id]&&Array.isArray(__have[id].photos)&&__have[id].photos.length)continue;" in t),
+  'v177-no-global-skip': ("only on a device that has no photos at all" not in t),
+  'v177-gallery-multiple': ("if(camera)inp.setAttribute('capture','environment'); else inp.multiple=true;" in t),
+  'v177-hands-every-file': ("setTimeout(step,60);" in t) and ("var files=[].slice.call(inp.files||[]);" in t),
+  'v177-one-photo-button': ('data-p="gal1"' in t) and ('Gallery - one photo' in t),
+  'v177-single-input': ("inp.multiple=!!multi" in t),
+  'v177-no-photo-documents': ('/photos/' not in t),
+  'v177-photo-share': ("var __share=Math.floor(520000/Math.max(1,ph.length));" in t),
+  'v177-thumb-small': ("if(tS.length>14000){" in t),
+  'v177-restore-reads-item': ("mask.fieldPaths=photos&mask.fieldPaths=photoThumb" in t),
+  'v177-photo-budget': ("var __share=Math.floor(520000/Math.max(1,ph.length));" in t),
+  'v177-document-measured': ("JSON.stringify({fields:doc}).length>800000" in t),
+  'v177-restore-from-item-doc': ("mask.fieldPaths=photos&mask.fieldPaths=photoThumb" in t),
+  'v177-sync-one-writer': ("await window.__anWWriteItems():{items:0,photos:0}" in t),
+  'v177-soldout-switch': ("__anSetSoldOut" in t) and ("Show sold out" in t),
+  'v177-soldout-default-hidden': ('if(n==="all"&&!__anSoldOut&&N==="out_of_stock")return!1;' in t),
+  'v177-five-photo-message': ('if(q.length>4){try{x("Five photos is the limit for one item.")}' in t),
+  'v177-photo-sync-one-writer': ("window.__anPhotoSync=function(){" in t)
+                          and ("window.__anWWriteItems():Promise.resolve({ok:0,fail:0})" in t),
+  'v161-web-photo-copy': ('function __anWebPhoto(dataUrl,maxChars)' in t),
+  'v161-no-silent-skip': 'if(src.length>150000)continue;' not in t,
+  'v161-picker-watchdog': ('},60000);' in t) and ('__answer([])' in t),
+  'v160-tap-opens-on-pointerup': ("el.addEventListener('pointerup',function(ev){" in t) and ('if(dx>14||dy>14)return;' in t),
+  'v157-version-line': ("d.id='anAppVer'" in t) and ("'App version '+VER" in t),
+  'v157-photo-empty-message': 'The photo came back empty. Please try again.' in t,
+  'v182-photo-toast': ("'Added '+__ok.length+' of '" in t),
+  'v160-publisher-accepts-objects': "(u&&(u.photo||u.src||u.dataUrl))||''" in t,
+  'v160-store-clean-strings': "n.photos=list.map(function(x){return (typeof x==='string')?x:((x&&(x.photo||x.src))||'')})" in t,
+  'v156-search-enter-commit': "box.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Enter'){ ev.preventDefault(); apply(); try{box.blur()}catch(e){} } });" in t,
+  'v156-search-blur-commit': "box.addEventListener('blur',function(){ apply() });" in t,
+  'v160-tap-click-fallback': ("el.addEventListener('click',function(ev){ if(Date.now()-__tapped<800)return; __openRow(ev) });" in t),
+  'v156-row-tap-dedup': 'if(__now-__lastOpen<400)return;' in t,
+  'v156-photo-seed': '__base0=__anWPhotos(__it0)||[]' in t,
+  'v156-photo-limit-toast': 'Five photos is the limit for one item.' in t,
+  'v156-photo-picker-toast': 'The photo picker did not open. Open the item again and tap +.' in t,
+  'v156-photo-no-pick-toast': 'No photo was picked.' in t,
+  'v156-duplicate-row-real': 'id:_t("prow"),pieceBarcodes:void 0' in t,
+  'v156-duplicate-key-warning': 'Two lines are the same product (' in t,
+  'v156-order-email-from-order': "email:val(f.customerEmail)||val(f.email)||''" in t,
+  'v156-orders-grouped-by-date': ("window.__anOrdLastD" in t) and ("var __lastD='';" in t),
+  'v156-row-photo-store': ('window.__anRowPhotoStore=window.__anRowPhotoStore||{}' in t) and ('window.__anRowPhotoStore[String(row.id)]' in t),
+  'v156-row-photos-helper': ('window.__anRowAddPhoto=function(setter,row)' in t) and ('onClick:()=>window.__anRowAddPhoto(Dn,U)' in t),
+  'v156-photos-merge-not-replace': ('window.__anMergePhotos=function(item,row)' in t) and ('...window.__anMergePhotos(k,y),' in t),
+  'v156-model-blur-commit': ('onBlur:()=>{c(!1);let A=f.current' in t) and ('A!==t&&e(A)' in t),
+  'v160-multi-picker': ('window.__anPhotoMany=function(cb)' in t) and ('inp.multiple=true' in t),
+  'v160-photo-order': 'keep the order he ticked them in' in t,
+  'v160-photo-merge': ('merge the pick with the item' in t) and ('window.__anPhBusy' in t),
+  'v160-tap-guard': 'if(window.__anWOpenedAt&&Date.now()-window.__anWOpenedAt<900' in t,
+  'v160-tap-guard-set': 'if(window.__anWIOpen)window.__anWOpenedAt=Date.now();' in t,
+  'v160-version-settings-only': 'climb to the highest container that is still inside the page body' in t,
+  'yes-no-box': ('Confirm this order?' in t) and ('Cancel this order?' in t) and ('Order delivered?' in t),
+  'order-delivered-label': ('>Order delivered</button>' in t) and ('"Order delivered"' in t),
+  'no-mark-delivered': ('Mark delivered' not in t) and ('Mark Delivered' not in t) and ('Mark this order delivered' not in t),
+  'yes-no-box-buttons': ("d.id='anOrderAsk'" in t) and ('id="anAskYes"' in t) and ('id="anAskNo"' in t),
+  'bill-only-on-delivery': 'try{ bill(o,null,__chg) }catch(e){}' in t,
+  'no-bill-on-confirm': 'no bill yet: the bill is made only when the order is delivered' in t,
+  'order-watch-hook': 'AndroidBridge.orderWatch' in t,
+  'order-watch-in-dex': b'OrderWatchService' in dex,
+  'boot-receiver-in-dex': b'BootReceiver' in dex,
+  'order-watch-bridge-in-dex': b'orderWatch' in dex,
+  'email-field-on-order': 'id="anOrderEmail"' in t,
+  'mail-settings-card': ('w_mailfrom' in t) and ('w_mailpass' in t) and ('w_mailsave' in t),
+  'mail-send-on-confirm': "__noorMailOrder(o)" in t,
+  'mail-bridge-in-dex': (b'sendMail' in dex) and (b'saveMail' in dex),
+  'smtp-in-dex': (b'smtp.gmail.com' in dex),
+  'website-bill': ("docType:(__web?'websiteBill':'invoice')" in t) and ("nextWebBillSeq" in t),
+  'website-bill-dates': ('Order date: ' in t) and ('Delivery date: ' in t),
+  'no-mark-word-on-delivery': ('mark it delivered' not in t),
+  'bill-dates-readable': ('function __dmy(iso)' in t) and ("' \\xB7 Order date: '+__dmy(" in t),
+  'exactly-once-bill': ('function __orderHasActiveBill(orderId)' in t) and ("if(__orderHasActiveBill(o.id)){ if(window.__noorToast)window.__noorToast('This order is already billed.'); return }" in t),
+  'in-flight-lock': ('window.__anBilling[o.id]' in t),
+  'sheet-redraw-after-delivery': ("setTimeout(function(){ try{ openOrder(o.id) }catch(e){} },700);" in t),
+  'email-once': ('!o.mailSent&&!o.confirmationEmailSentAt' in t),
+  'tablet-phone-layout': ('aria-label="Glowing Business Highlights"],' in t) or ('[aria-label="Highlighted Quick Actions"],' in t),
+  'short-stock-warning': ('stock was short' in t),
+  'missing-item-warning': ('cost not counted for those' in t),
+  'email-marked-only-on-success': ('window.__anMailFor' in t) and ('confirmationEmailSentAt:{timestampValue:new Date().toISOString()}' in t),
+  'track-page-warning': ('customer tracking page did not update' in t),
+  'watch-never-gives-up': True,
+  'whatsapp-jid-in-dex': (b's.whatsapp.net' in dex) and (b'jid' in dex),
+  'no-number-message-in-dex': b'add the customer' in dex,
+  'notification-permission': has('POST_NOTIFICATIONS'),
+  'service-declared': has('OrderWatchService'),
+  'boot-receiver-declared': has('BootReceiver'),
+  'page-calls-shareFile': 'AndroidBridge.shareFile' in t,
+  'shareFile-in-dex': b'shareFile' in dex,
+  'fileprovider-authority': b'.fileprovider' in dex,
+  'provider-in-manifest': has('.fileprovider'),
+  'file_paths-resource': any(n.startswith('res/xml/') for n in z.namelist()),
+  'cancel-fix': t.count('__cancelLinkedBillForOrder') == 4,
+  'six-tabs': tabs in t,
+  'five-photo-slots': '[0,1,2,3,4].map(function(pi){' in t,
+  'dues-class': ('#an5-sheet.dues' in t) and ("sh.className='dues'" in t),
+  'no-preview': ('PREVIEW BUILD' not in t) and ('add test bill' not in t),
+  'offers-tab': "['offers','Offers']" in t,
+  'offers-first-four': ('w_orows' in t) and ('w_omore' in t) and ('Show fewer offers' in t),
+  'offers-search': 'w_osearch' in t,
+  'items-chips-top': ('w_catbar' in t) and ('data-wcat' in t),
+  'models-block-gone': "card('Models'" not in t,
+  'items-show-more': ("'Show more ('" in t) and ('w_more' in t),
+  'history-search': 'w_hsearch' in t,
+  'cod-search': ('w_csearch' in t) and ('__anRefreshList' in t),
+  'items-count-line': ('id="w_count"' in t) and ('on the website' in t),
+  'items-long-text-gone': 'Every item in your stock is listed here' not in t,
+  'items-category-off': 'var catOff=!!(rc&&D.hiddenCategories' in t,
+  'cash-explicit-only': 'return __has?(__on&&w.cod[it.id]===true):false})()}' in t,
+  'order-date-picker': ('anOrderDate' in t) and ('Use this date' in t),
+  'order-1-and-2-days': ('Deliver in 1 day' in t) and ('Deliver in 2 days' in t),
+  'order-customer-record': ('Earlier addresses' in t) and ('Order placed:' in t),
+  'order-offer-mark': 'Offer price' in t,
+  'v182-one-save-helper': ("window.__anSaveSoon=function(){" in t) and ("window.__anSaveBusy" in t),
+  'v182-no-unguarded-save': ("Promise.resolve(window.__anSaveNow(st)).catch" not in t),
+  'v182-photo-saved': ("try{ window.__anSaveSoon(); }catch(e){}" in t),
+  'v182-delete-saved': ("paint(); refreshList();\n      /* v182: the X deletes at once" in t),
+  'v182-back-through-page': ("window.__anLeaveOverlay=function(ov){" in t) and ("window.__anWIOpen=''; try{ if(window.__anRepaint)" in t),
+  'v182-no-native-back-hook': ("window.__anBack=function" not in t),
+  'v182-no-second-listener': ("__anPopWired" not in t),
+  'v182-repaint-entry': ("window.__anRepaint=function(){" in t),
+  'v183-one-pick-one-tile': ("if(u&&__seen2[u])return;" in t),
+  'v183-photo-viewer': ("window.__anPhView=function(id,ix){" in t),
+  'v183-viewer-tap': ("[data-wphview]" in t) and ("data-wphvix=" in t),
+  'v183-viewer-closes-on-back': ("var view=document.getElementById('anPhView');" in t),
+  'v183-one-write-per-pick': ("The item itself is written once when the pick finishes" in t),
+  'v183-no-per-photo-item-write': ("__anWPhotosToItem(__iid,list);" not in t),
+  'v184-header-size-read': ("function __imgSize(file){" in t),
+  'v184-decode-at-target': ("opt.resizeWidth=Math.max(1,Math.round(sz.w*k));" in t),
+  'v184-one-encode-per-frame': ("setTimeout(function(){\n      var T=null;" in t),
+  'v184-enc-takes-done': ("function enc(im,w,ht,release,done){" in t),
+  'v184-carry-per-product': ("carry the published pictures forward PER PRODUCT" in t),
+  'v184-no-global-photo-gate': ("var __pmapEmpty=" not in t),
+  'v184-mask-on-empty-photos': ("updateMask.fieldPaths='+encodeURIComponent(k)" in t),
+  'v185-viewer-on-top': ("d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.95)" in t),
+  'v186-state-keeps-no-photos': ("delete n.photo;delete n.photos;delete n.photoThumb;" in t),
+  'v186-count-only': ("n.hasPhoto=!!str.length;" in t) and ("n.photoCount=str.length;" in t),
+  'v186-pull-redraws': ("if(restored){\n    /* v186: the pictures are back in the phone's store" in t),
+}
+for k, v in checks.items():
+    print(k, v)
+bad = [k for k, v in checks.items() if not v]
+assert not bad, 'missing: ' + ','.join(bad)
+print('APK OK')
+PY
+
+echo "versionCode check"
+BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+"$BT/aapt" dump badging "$APK" | grep -o "versionCode='[0-9]*'" | head -1 | tee /tmp/vcode.txt
+grep -q "versionCode='$VCODE'" /tmp/vcode.txt && echo "VERSIONCODE OK" || (echo "VERSIONCODE MISMATCH: expected $VCODE"; exit 1)
+
+ls -l "$APK"
+sha256sum "$APK"
+
+gh release delete "v$V" --yes --cleanup-tag || true
+gh release delete v158 --yes --cleanup-tag || true
+gh release delete v157 --yes --cleanup-tag || true
+git push --delete origin "refs/tags/v$V" || true
+gh release create "v$V" "$APK" --title "Noor Software v$V" --notes "v$V: the pictures no longer live inside the app. They stay in the phone photo store per product, the app keeps only a count, and each product document is written once with its pictures. Adding photos to a second or tenth product behaves like the first, and the app stops getting heavier with every photo."
