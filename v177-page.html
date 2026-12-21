@@ -4846,8 +4846,10 @@ function __cwInit(){
       +'function enc(mx,q){var sc=Math.min(1,mx/Math.max(W,H));var w=Math.max(1,Math.round(W*sc)),h=Math.max(1,Math.round(H*sc));'
       +'var c=new OffscreenCanvas(w,h);var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(bm,0,0,w,h);'
       +'return c.convertToBlob({type:"image/jpeg",quality:q})}'
+      +'function fits(b){return b.size<=110000}'
       +'function toD(b){return new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(String(fr.result||""))};fr.onerror=function(){res("")};fr.readAsDataURL(b)})}'
-      +'var fb=await enc(1600,0.92);var tb=await enc(320,0.82);'
+      +'var fb=await enc(1200,0.82);if(!fits(fb))fb=await enc(1200,0.68);if(!fits(fb))fb=await enc(900,0.6);'
+      +'var tb=await enc(320,0.78);'
       +'if(bm.close)bm.close();'
       +'out.photo=await toD(fb);out.thumb=await toD(tb);out.ok=!!(out.photo&&out.photo.length>200);'
       +'}catch(e){out.ok=false;out.err=String(e&&e.message||e)}self.postMessage(out)}';
