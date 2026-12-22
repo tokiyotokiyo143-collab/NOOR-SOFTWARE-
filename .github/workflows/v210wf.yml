@@ -32,3 +32,5 @@ jobs:
 
 # v210 run 1 - three fixes: delete on stock/purchase/sale, no inline panel under a website row, list draws without the website record
 
+
+# run 2 - the page is assembled from its parts before the version check
