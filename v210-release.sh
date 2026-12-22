@@ -23,7 +23,7 @@ rm -f app/src/main/java/com/annoor/service/MainActivity-v*.java
 # ---------------------------------------------------------------
 # The page is committed as base64 parts (the web upload endpoint refuses large files
 # from this account), so it is assembled here before anything else looks at it.
-if [ ! -f v210-page.html ] && [ -f v210-page.b64.0 ]; then
+if [ ! -f v210-page.html ] && [ -f v210-page.b64.00 ]; then
   cat v210-page.b64.* | base64 -d > v210-page.html.gz
   gunzip -f v210-page.html.gz
   echo "page assembled from parts"
