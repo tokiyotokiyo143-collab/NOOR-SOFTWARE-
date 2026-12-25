@@ -3,7 +3,7 @@ name: Publish Noor v222 APK
 on:
   push:
     paths:
-      - '.github/workflows/v222wf.yml'
+      - '.github/workflows/v221wf.yml'
   workflow_dispatch:
 
 permissions:
