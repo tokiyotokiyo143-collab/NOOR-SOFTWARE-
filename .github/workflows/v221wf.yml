@@ -1,9 +1,9 @@
-name: Publish Noor v221 APK
+name: Publish Noor v222 APK
 
 on:
   push:
     paths:
-      - '.github/workflows/v221wf.yml'
+      - '.github/workflows/v222wf.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
           AL: ${{ secrets.KEY_ALIAS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash v221-release.sh
+        run: bash v222-release.sh
 
-# v221 run 1 - a copy with fewer pictures cannot replace the record
+# v222 run 1 - a copy that lost the company names cannot erase them
 # run 1
