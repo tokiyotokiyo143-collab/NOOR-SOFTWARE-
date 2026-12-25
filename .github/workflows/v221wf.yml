@@ -31,4 +31,4 @@ jobs:
         run: bash v222-release.sh
 
 # v222 run 1 - a copy that lost the company names cannot erase them
-# run 1
+# run 2
