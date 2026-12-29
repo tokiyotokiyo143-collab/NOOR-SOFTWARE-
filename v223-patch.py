@@ -116,8 +116,15 @@ rep("""var __arr=(function(){
 rep('}else if(window.__anPhDel&&window.__anPhDel[it.id]){',
     '}else if(window.__anPhDel&&window.__anPhDel[it.id]&&window.__anPhCache&&window.__anPhCache[it.id]&&!(window.__anPhCache[it.id].photos||[]).length){',
     'empty condition')
-rep("var VER='220';", "var VER='223';", 'VER')
-rep("var PV='220', PB='279';", "var PV='223', PB='282';", 'PV/PB')
+for _pat, _new, _lab in [
+    (r"var VER='\d+';", "var VER='223';", 'VER'),
+    (r"var PV='\d+', PB='\d+';", "var PV='223', PB='282';", 'PV/PB'),
+]:
+    _m = re.findall(_pat, s)
+    if len(_m) != 1:
+        problems.append('%s: expected 1, found %d' % (_lab, len(_m)))
+    else:
+        s = re.sub(_pat, _new, s, count=1)
 
 if problems:
     print('v223-patch: ANCHOR PROBLEMS')
