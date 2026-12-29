@@ -196,7 +196,9 @@ checks = {
   'v157-version-line': ("d.id='anAppVer'" in t) and ("'App version '+VER" in t),
   'v157-photo-empty-message': 'The photo came back empty. Please try again.' in t,
   'v182-photo-toast': ("'Added '+__ok.length+' of '" in t),
-  'v160-publisher-accepts-objects': "(u&&(u.photo||u.src||u.dataUrl))||''" in t,
+  # v223: the publisher's "a photo may be an object or a string" test moved into
+  # __anPhUrl, which is the same expression in one place. The check follows it.
+  'v160-publisher-accepts-objects': "window.__anPhUrl=function(x){return typeof x==='string'?x:((x&&(x.photo||x.src||x.dataUrl))||'')};" in t,
   'v186-no-photos-in-state': ("n.photos=list.map(" not in t) and ("delete n.photo;delete n.photos;delete n.photoThumb;" in t),
   'v156-search-enter-commit': "box.addEventListener('keydown',function(ev){ if(ev&&ev.key==='Enter'){ ev.preventDefault(); apply(); try{box.blur()}catch(e){} } });" in t,
   'v156-search-blur-commit': "box.addEventListener('blur',function(){ apply() });" in t,
