@@ -112,6 +112,28 @@ print('boot-receiver-in-manifest', has('BootReceiver'))
 print('apk-bytes', os.path.getsize(apk))
 PY
 
+# v223: a page that does not parse breaks the app on his phone while every string check
+# still passes. So the page that actually went into the APK is parsed here, script by script.
+APPV="$V" python3 - <<'PY'
+import re, os, subprocess, sys, tempfile, zipfile
+apk = 'NoorSoftware-v%s.apk' % os.environ['APPV']
+page = zipfile.ZipFile(apk).read('assets/index.html').decode('utf-8', 'replace')
+scripts = [m.group(2) for m in re.finditer(r'<script([^>]*)>(.*?)</script>', page, re.S)
+           if 'src=' not in m.group(1)]
+bad = 0
+d = tempfile.mkdtemp()
+for i, sc in enumerate(scripts):
+    f = os.path.join(d, 's%d.js' % i)
+    open(f, 'w', encoding='utf-8').write(sc)
+    r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
+    if r.returncode != 0:
+        bad += 1
+        print('script', i, 'does not parse:', (r.stderr or '').strip().splitlines()[:4])
+print('inline-scripts', len(scripts), 'parse-failures', bad)
+if bad:
+    sys.exit('the page does not parse - it would break in the app')
+PY
+
 APPV="$V" PAGESHA="$PAGE_SHA" VCODE="$VCODE" PAGEVER="$PAGE_VER" python3 - <<'PY'
 import zipfile, hashlib, os
 V = os.environ['APPV']; PAGESHA = os.environ['PAGESHA']
