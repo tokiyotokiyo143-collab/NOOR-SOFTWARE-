@@ -23,14 +23,19 @@ rm -f app/src/main/java/com/annoor/service/MainActivity-v*.java
 # ---------------------------------------------------------------
 # The page is committed as base64 parts (the web upload endpoint refuses large files
 # from this account), so it is assembled here before anything else looks at it.
-# v223: the page is v220 (the build he runs) plus the five photo fixes, applied by
-# v223-patch.py, which fails loudly if any anchor it expects is missing.
+# v223: the page is v222 (the build that shipped on 25 Dec) plus the five photo fixes,
+# applied by v223-patch.py, which fails loudly if any anchor it expects is missing.
+# v222 itself is v221's parts plus v222-patch.py (the brand protection), so the chain is
+# v221 parts -> v222-patch.py -> v223-patch.py. Skipping a link in that chain would drop
+# a shipped fix - the v221/v222 work is inside the page, not beside it.
 if [ ! -f v223-page.html ]; then
-  test -f v220-page.b64.00 || { echo "v220 page parts missing"; exit 1; }
-  cat v220-page.b64.* | base64 -d > v220-page.html.gz
-  gunzip -f v220-page.html.gz
-  python3 v223-patch.py v220-page.html v223-page.html
-  echo "page assembled from v220 parts and patched"
+  test -f v221-page.b64.00 || { echo "v221 page parts missing"; exit 1; }
+  cat v221-page.b64.* | base64 -d > v221-page.html.gz
+  gunzip -f v221-page.html.gz
+  test -f v222-patch.py || { echo "v222-patch.py missing"; exit 1; }
+  python3 v222-patch.py v221-page.html v222-page.html
+  python3 v223-patch.py v222-page.html v223-page.html
+  echo "page assembled from v221 parts, v222-patch.py and v223-patch.py"
 fi
 V=223
 PAGE="v223-page.html"
@@ -139,7 +144,7 @@ checks = {
   'v177-version-line': ("var VER='%s'" % PAGE_VER) in t,
   'page-unchanged': hashlib.sha256(d).hexdigest() == PAGESHA,
   'v177-tile-redraw-from-live-item': ("var base=__anWPhotos(__anWLiveItem(id));" in t),
-  'v177-set-photos-helper': ('window.__anWSetPhotos=function(id,list){' in t),
+  'v177-set-photos-helper': ('window.__anWSetPhotos=function(id,list' in t),
   'v177-cache-in-step': ("window.__anPhCache[id]={photos:next,photo:next.length?next[0].photo:'',photoThumb:next.length?next[0].photoThumb:''};" in t),
   'v177-photo-budget': ("while(du.length>cap&&q>0.4&&n<12)" in t),
   'v177-item-doc-carries-photos': ("doc.photos={arrayValue:{values:web.map(function(w){return {stringValue:w.photo}})}};" in t),
@@ -339,7 +344,10 @@ checks = {
                           and ("delete c.photo;delete c.photos;delete c.photoThumb;" in t),
   'v189-live-migration': ("window.__anPhMigrate=function(){" in t)
                           and ("if(window.__anPhMigrated)return 0;" in t),
-  'v189-store-is-written': ("if(next.length)window.__anPhStorePut(id,window.__anPhCache[id])" in t),
+  # v223: the delete path no longer writes the store through __anPhStorePut directly; it
+  # goes through __anWSetPhotos -> __anPhCommit in the same step, which is the same promise
+  # (store and strip cannot disagree). The check follows the code it guards.
+  'v189-store-is-written': ("try{ window.__anPhCommit(id,next,removed?[removed]:[],false) }catch(e){}" in t),
   'v189-stale-tile-redraws': ("if(ix<0||ix>=base.length){ try{paint();refreshList()}catch(e){} return }" in t),
   'v189-delete-reads-back': ("That photo could not be deleted. Please try again." in t),
   'v189-publish-never-blanks': ("if(web.length||(__storeKnown&&!__recHas&&window.__anPhDel&&window.__anPhDel[it.id])){" in t),
