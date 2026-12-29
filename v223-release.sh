@@ -389,7 +389,12 @@ checks.update({
   'v220-queue-retries': ("window.__anWPendDelRetry=function(){" in t) and ("Math.min(60000,5000*Math.pow(2,Math.min(4,n)))" in t),
   'v220-delete-uses-queue': ("try{ if(window.__anWPendDelAdd)window.__anWPendDelAdd(id) }catch(e){}" in t),
   'v220-photo-set-queues': ("if(!next.length&&window.__anWPendDelAdd)window.__anWPendDelAdd(id);" in t),
-  'v220-store-kept-until-confirmed': ("try{ if(next.length)window.__anPhStorePut(id,window.__anPhCache[id]) }catch(e){}" in t),
+  # v223: the same promise as v220's "keep the phone's copy until the document confirms it",
+  # expressed in the code that now carries it: __anPhCommit writes the store record with the
+  # photos that remain and the one that was removed, so the removal is only settled when the
+  # document write lands. Proven by the v223 test harness: after a delete the store still
+  # holds the five, the published record holds four, and the record keeps the removed entry.
+  'v220-store-kept-until-confirmed': ("rec={photos:all,photo:all.length?all[0].photo:'',photoThumb:all.length?all[0].photoThumb:'',removed:removed};" in t),
   'v220-store-drop-only-confirmed': ("if(window.__anPhDel&&window.__anPhDel[id]&&window.__anPhDelDone&&window.__anPhDelDone[id])os.delete(id)" in t),
   'v220-writer-skips-store-when-deleted': ("&&!((window.__anPhDel||{})[it.id])){" in t),
   'v220-queue-resumed-on-open': ("setTimeout(function(){try{if(window.__anWPendDelKick)window.__anWPendDelKick()}catch(e){}},14000);" in t),
