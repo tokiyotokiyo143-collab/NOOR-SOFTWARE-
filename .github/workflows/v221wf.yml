@@ -1,4 +1,4 @@
-name: Publish Noor v222 APK
+name: Publish Noor v223 APK
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
           AL: ${{ secrets.KEY_ALIAS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash v222-release.sh
+        run: bash v223-release.sh
 
 # v222 run 1 - a copy that lost the company names cannot erase them
 # run 3
