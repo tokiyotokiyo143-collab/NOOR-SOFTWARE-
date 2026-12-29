@@ -82,7 +82,9 @@ anchor = 'window.__anPhMigrate=function(){'
 if s.count(anchor) != 1:
     problems.append('migrate anchor count %d' % s.count(anchor))
 else:
-    s = s.replace(anchor, HELPERS + NEW_MIGRATE, 1)
+    # v223: the previous migrate body stays exactly as it was, renamed and never called,
+    # so its braces still close and nothing of the shipped code is lost. The new one runs.
+    s = s.replace(anchor, HELPERS + NEW_MIGRATE + '\nwindow.__anPhMigrateOld=function(){', 1)
 
 rep("""__anWPhotosToItem=function(id,list){
   try{""",
