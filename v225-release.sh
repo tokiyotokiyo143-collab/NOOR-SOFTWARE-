@@ -185,6 +185,7 @@ checks = {
   'v225-instrument-dues': ("window.__anDiag('dues-open',{ms:Date.now()-__t0,rows:rows.length,shown:__shown})" in t),
   'v225-instrument-patch': ('window.__anDiag("patch-apply",{ms:Date.now()-__t0,n:__q.length' in t),
   'v225-migrate-batched': ("window.__anSetStateSoon(function(prev){" in t) and ("window.__anSetStateSoon=function(fn){" in t),
+  'v225-instrument-fill': ("window.__anDiag('state-filled',{items:s2.items.length,ms:Date.now()-t0})" in t),
   'page-unchanged': hashlib.sha256(d).hexdigest() == PAGESHA,
   'v177-tile-redraw-from-live-item': ("var base=__anWPhotos(__anWLiveItem(id));" in t),
   'v177-set-photos-helper': ('window.__anWSetPhotos=function(id,list' in t),
