@@ -278,6 +278,29 @@ rep('a==="purchases"&&(0,j.jsxs)("div",{className:"glass-card rounded-[20px] p-4
     'outside purchases screen')
 
 
+# ---- v226 B: a type filter row on the report side of both lists ----
+rep('let[__rc,__sc]=(0,Sn.useState)("all");',
+    'let[__rc,__sc]=(0,Sn.useState)("all");let[__dtf,__dtfS]=(0,Sn.useState)("all");',
+    'doc type state')
+
+rep('x=(0,Sn.useMemo)(()=>t.invoices.filter(_=>Ta(_)!==0&&Ds(_.date,p.start,p.end)&&(__rc==="all"||(__rc==="website"?_.source==="website":_.source!=="website"))).sort((_,D)=>D.date>_.date?1:-1),[t.invoices,p,__rc]),',
+    'x=(0,Sn.useMemo)(()=>t.invoices.filter(_=>Ta(_)!==0&&Ds(_.date,p.start,p.end)&&(__rc==="all"||(__rc==="website"?_.source==="website":_.source!=="website"))&&(__dtf==="all"||(a==="sales"&&__dtf===(_.docType||"invoice")))).sort((_,D)=>D.date>_.date?1:-1),[t.invoices,p,__rc,__dtf,a]),',
+    'sales type filter')
+
+rep('y=(0,Sn.useMemo)(()=>t.purchases.filter(_=>zi(_)!==0&&Ds(_.date,p.start,p.end)).sort((_,D)=>D.date>_.date?1:-1),[t.purchases,p]),',
+    'y=(0,Sn.useMemo)(()=>t.purchases.filter(_=>zi(_)!==0&&Ds(_.date,p.start,p.end)&&(__dtf==="all"||(a==="purchases"&&__dtf===(_.docType||"bill")))).sort((_,D)=>D.date>_.date?1:-1),[t.purchases,p,__dtf,a]),',
+    'purchase type filter')
+
+CHIPS = ('(a==="sales"||a==="purchases")&&(0,j.jsxs)("div",{className:"flex flex-wrap items-center gap-1.5",children:['
+ '(0,j.jsx)("span",{className:"text-xs text-[var(--text-muted)] mr-1",children:"Type:"}),'
+ '[...(a==="sales"?[{id:"all",label:"All"},{id:"invoice",label:"Sale Invoice"},{id:"estimate",label:"Estimate / Quote"},{id:"order",label:"Sale Order"},{id:"challan",label:"Delivery Challan"},{id:"return",label:"Sale Return"}]:[{id:"all",label:"All"},{id:"bill",label:"Purchase Bill"},{id:"order",label:"Purchase Order"},{id:"return",label:"Return / Debit Note"}])].map(__dtp=>'
+ '(0,j.jsx)("button",{type:"button",onClick:()=>__dtfS(__dtp.id),className:`min-h-[38px] px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${__dtf===__dtp.id?"accent-btn text-white":"bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"}`,children:__dtp.label},__dtp.id))]}),')
+
+rep('a==="outsidepurchases"&&(0,j.jsxs)("div"',
+    CHIPS + 'a==="outsidepurchases"&&(0,j.jsxs)("div"',
+    'doc type chips row')
+
+
 if problems:
     print('v226-patch: ANCHOR PROBLEMS')
     for p in problems:
