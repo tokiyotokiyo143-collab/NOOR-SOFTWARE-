@@ -38,3 +38,4 @@ jobs:
 # run 7 - v223 with the parse gate and the fixed patch
 # run 1 v224 - photo merge helper no longer shadows the app's own __anPhMerge
 # v225 run 1 - the ANR work: phone formatter, no persist without a change, one patch per frame, dues cap, observer on root
+# v225 run 2 - adds state-filled timing to the launch log
