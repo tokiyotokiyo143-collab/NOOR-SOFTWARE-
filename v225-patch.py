@@ -216,6 +216,19 @@ rep("function waLink(o){\n  var ph=String(o.phone||'').replace(/\D/g,'');\n  if(
     "function waLink(o){\n  var __p=window.__anPhone(o.phone);\n  if(!__p.ok)return '';\n  return 'https://wa.me/'+__p.intl+'?text='+encodeURIComponent(waText(o));\n}",
     'order whatsapp formatter')
 
+FILL_OLD = "        window.__anDiag('state-loaded',{items:st.items.length,kb:kb});"
+FILL_NEW = ("        window.__anDiag('state-loaded',{items:st.items.length,kb:kb});\n"
+            "        /* v225: the state-loaded line fires on the empty first render. This one\n"
+            "           fires when the catalogue is actually in place - from the local copy or\n"
+            "           from the cloud - and says how long it took, so a launch can be judged\n"
+            "           from the log instead of guessed at. */\n"
+            "        if(!window.__anFillWatch){window.__anFillWatch=1;(function(){var t0=Date.now();\n"
+            "          var iv=setInterval(function(){var s2=null;try{s2=window.__anStateGet?window.__anStateGet():null}catch(e){}\n"
+            "            if(s2&&Array.isArray(s2.items)&&s2.items.length>0){clearInterval(iv);\n"
+            "              try{window.__anDiag('state-filled',{items:s2.items.length,ms:Date.now()-t0})}catch(e){}}} ,500);\n"
+            "          setTimeout(function(){try{clearInterval(iv)}catch(e){}},120000)})()}")
+rep(FILL_OLD, FILL_NEW, 'state-filled instrumentation')
+
 if problems:
     print('v225-patch: ANCHOR PROBLEMS')
     for p in problems:
