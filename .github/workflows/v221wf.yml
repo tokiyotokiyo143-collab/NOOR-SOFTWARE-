@@ -1,4 +1,4 @@
-name: Publish Noor v224 APK
+name: Publish Noor v225 APK
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
           AL: ${{ secrets.KEY_ALIAS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash v224-release.sh
+        run: bash v225-release.sh
 
 # v222 run 1 - a copy that lost the company names cannot erase them
 # run 3
@@ -37,3 +37,4 @@ jobs:
 # run 6 - v160 publisher check follows the v223 helper
 # run 7 - v223 with the parse gate and the fixed patch
 # run 1 v224 - photo merge helper no longer shadows the app's own __anPhMerge
+# v225 run 1 - the ANR work: phone formatter, no persist without a change, one patch per frame, dues cap, observer on root
