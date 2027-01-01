@@ -1,4 +1,4 @@
-name: Publish Noor v225 APK
+name: Publish Noor v226 APK
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
           AL: ${{ secrets.KEY_ALIAS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash v225-release.sh
+        run: bash v226-release.sh
 
 # v222 run 1 - a copy that lost the company names cannot erase them
 # run 3
@@ -39,3 +39,4 @@ jobs:
 # run 1 v224 - photo merge helper no longer shadows the app's own __anPhMerge
 # v225 run 1 - the ANR work: phone formatter, no persist without a change, one patch per frame, dues cap, observer on root
 # v225 run 2 - adds state-filled timing to the launch log
+# v226 run 1 - outside service purchases report, plus the document type filter on Sales and Purchases reports
